@@ -7,7 +7,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from custom_components.smart_house_heating_nordic_fire.controller import ClimateSnapshot, SafeController
+from custom_components.smart_house_heating_nordic_fire.controller import (
+    ClimateSnapshot,
+    SafeController,
+)
 
 NOW = datetime(2026, 12, 2, 12, tzinfo=UTC)
 

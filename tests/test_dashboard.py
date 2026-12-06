@@ -24,7 +24,11 @@ from custom_components.smart_house_heating_nordic_fire.models import (
     Settings,
     WeatherPoint,
 )
-from custom_components.smart_house_heating_nordic_fire.planner import Plan, PlanSlot, compute_snapshot
+from custom_components.smart_house_heating_nordic_fire.planner import (
+    Plan,
+    PlanSlot,
+    compute_snapshot,
+)
 from custom_components.smart_house_heating_nordic_fire.sensor import HeatingSensor
 
 NOW = datetime(2026, 12, 2, 23, 30, tzinfo=UTC)

@@ -575,7 +575,9 @@ async def test_weather_fetch_finishing_after_unload_does_not_repopulate_data(env
         await finish.wait()
         return weather
 
-    with patch("custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather", delayed):
+    with patch(
+        "custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather", delayed
+    ):
         task = asyncio.create_task(coordinator.async_refresh())
         await entered.wait()
         await coordinator.async_close()
