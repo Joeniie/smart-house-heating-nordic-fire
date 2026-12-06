@@ -418,6 +418,8 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
                 "armed": controller.armed,
                 "status": controller.reason,
                 "recovery_pending": not controller.armed and controller.recovery_pending,
+                "last_failure": controller.last_failure,
+                "last_error": controller.last_error,
                 "config_entry_id": coordinator.entry.entry_id,
                 "temperature_timeout_action": options.get("temperature_timeout_action", "turn_off"),
             },

@@ -100,6 +100,7 @@ class SafeController:
         self.test_manual_entities = set()
         self.reason = "advisory"
         self.last_error: str | None = None
+        self.last_failure: dict[str, Any] | None = None
         self._lock = asyncio.Lock()
         self._owned: dict[str, _OwnedTarget] = {}
         self._observed: dict[str, ClimateSnapshot] = {}
@@ -411,6 +412,21 @@ class SafeController:
                         and now > item.pending_until
                         and not self._state_matches(snapshot, item.last_mode, item.last)
                     ):
+                        self.last_failure = {
+                            "kind": "acknowledgement_timeout",
+                            "entity_id": entity_id,
+                            "operation": "climate.set_hvac_mode + climate.set_temperature"
+                            if self.autonomous
+                            else "climate.set_temperature",
+                            "expected_hvac_mode": item.last_mode,
+                            "expected_temperature": item.last,
+                            "observed_hvac_mode": snapshot.hvac_mode,
+                            "observed_temperature": snapshot.target_temperature,
+                            "available": snapshot.available,
+                            "temperature_unit": snapshot.temperature_unit,
+                            "acknowledgement_timeout_seconds": int(self._acknowledgement.total_seconds()),
+                            "detected_at": now.isoformat(),
+                        }
                         await self._disarm("command_not_acknowledged", now)
                         return
                     previous = self._observed.get(entity_id)
@@ -488,6 +504,13 @@ class SafeController:
                 self.reason = "minimum_dwell" if held_for_dwell else "controlled"
             except Exception as err:  # Device and persistence errors are fail-safe events.
                 self.last_error = type(err).__name__
+                if self.last_failure is None or self.last_failure.get("detected_at") != now.isoformat():
+                    self.last_failure = {
+                        "kind": "controller_exception",
+                        "exception_type": type(err).__name__,
+                        "exception_message": str(err)[:500],
+                        "detected_at": now.isoformat(),
+                    }
                 await self._disarm("control_error", now)
 
     @staticmethod
@@ -548,10 +571,27 @@ class SafeController:
         ) or not self._state_matches(current, snapshot.hvac_mode, snapshot.target_temperature):
             await self._forget(entity_id)
             raise RuntimeError("Thermostat changed before the command")
-        if self.autonomous:
-            await self.adapter.write_state(entity_id, mode, target)
-        else:
-            await self.adapter.write(entity_id, target)
+        try:
+            if self.autonomous:
+                await self.adapter.write_state(entity_id, mode, target)
+            else:
+                await self.adapter.write(entity_id, target)
+        except Exception as err:
+            self.last_failure = {
+                "kind": "service_exception",
+                "entity_id": entity_id,
+                "operation": "climate.set_hvac_mode + climate.set_temperature"
+                if self.autonomous
+                else "climate.set_temperature",
+                "requested_hvac_mode": mode,
+                "requested_temperature": target,
+                "previous_hvac_mode": snapshot.hvac_mode,
+                "previous_temperature": snapshot.target_temperature,
+                "exception_type": type(err).__name__,
+                "exception_message": str(err)[:500],
+                "detected_at": now.isoformat(),
+            }
+            raise
 
     async def _forget(self, entity_id: str) -> None:
         item = self._owned.pop(entity_id)

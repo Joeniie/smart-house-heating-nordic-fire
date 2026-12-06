@@ -589,9 +589,31 @@ class HeatingCoordinator(DataUpdateCoordinator):
             "restart_recovery": "Home Assistant is herstart en de regeling blijft uit",
         }
         explanation = labels.get(reason, f"reden: {reason.replace('_', ' ')}")
+        failure = self.controller.last_failure
+        detail = ""
+        if failure:
+            entity_id = failure.get("entity_id")
+            if entity_id:
+                detail += f"\n\nApparaat: {entity_id}"
+            operation = failure.get("operation")
+            if operation:
+                detail += f"\nOpdracht: {operation}"
+            if "expected_hvac_mode" in failure:
+                detail += (
+                    f"\nVerwacht: modus {failure.get('expected_hvac_mode')}, "
+                    f"temperatuur {failure.get('expected_temperature')} °C"
+                    f"\nTeruggelezen: modus {failure.get('observed_hvac_mode')}, "
+                    f"temperatuur {failure.get('observed_temperature')} {failure.get('temperature_unit') or ''}"
+                    f"\nBeschikbaar: {failure.get('available')}"
+                    f"\nBevestigingstermijn: {failure.get('acknowledgement_timeout_seconds')} seconden"
+                )
+            if failure.get("exception_type"):
+                detail += f"\nFouttype: {failure.get('exception_type')}"
+            if failure.get("exception_message"):
+                detail += f"\nFoutmelding: {failure.get('exception_message')}"
         persistent_notification.async_create(
             self.hass,
-            f"De autonome verwarming voor {self.options['name']} is uitgeschakeld of gepauzeerd omdat {explanation}. Controleer de regelstatus voordat je de regeling opnieuw inschakelt.",
+            f"De autonome verwarming voor {self.options['name']} is uitgeschakeld of gepauzeerd omdat {explanation}.{detail}\n\nControleer de regelstatus voordat je de regeling opnieuw inschakelt.",
             title="Smart house heating — regeling gepauzeerd",
             notification_id=f"{DOMAIN}_{self.entry.entry_id}_control_paused",
         )

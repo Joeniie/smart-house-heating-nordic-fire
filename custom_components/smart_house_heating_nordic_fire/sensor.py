@@ -115,6 +115,7 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
                 "armed": controller.armed,
                 "recovery_pending": not controller.armed and controller.recovery_pending,
                 "last_error": controller.last_error,
+                "last_failure": controller.last_failure,
                 "data_error": self.coordinator.last_error,
             }
         return None

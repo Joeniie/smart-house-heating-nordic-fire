@@ -705,3 +705,26 @@ def test_unchanged_room_temperature_remains_valid_after_long_report_gap():
         max_indoor_age_seconds=1800,
     )
     assert problems == []
+
+
+def test_acknowledgement_timeout_records_exact_entity_command_and_observed_state():
+    async def scenario():
+        adapter = FakeAdapter()
+        adapter.acknowledge = False
+        controller = SafeController(adapter, acknowledgement_seconds=30)
+        await controller.async_arm()
+        await controller.async_cycle(**cycle_values())
+        assert controller.armed
+        await controller.async_cycle(**cycle_values(now=NOW + timedelta(seconds=31)))
+        assert not controller.armed
+        failure = controller.last_failure
+        assert failure["kind"] == "acknowledgement_timeout"
+        assert failure["entity_id"] == "climate.boiler"
+        assert failure["operation"] == "climate.set_temperature"
+        assert failure["expected_hvac_mode"] == "heat"
+        assert failure["expected_temperature"] == 16.0
+        assert failure["observed_hvac_mode"] == "heat"
+        assert failure["observed_temperature"] == 19.0
+        assert failure["acknowledgement_timeout_seconds"] == 30
+
+    run(scenario)
