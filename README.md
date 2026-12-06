@@ -1,26 +1,43 @@
 # Smart House Heating – Nordic Fire
 
-> **Original project and credit:** This personal adaptation is based on [Smart house heating for Home Assistant](https://github.com/roelsroels/smart-house-heating), originally created and maintained by [roelsroels](https://github.com/roelsroels). The original project, its design and upstream work remain credited to the original author. This repository contains personal modifications for one Home Assistant installation, including Nordic Fire pellet-stove safety handling and pellet-fuel cost calculations. It is not an official release of, or endorsed by, the original project maintainer.
+A personal Home Assistant adaptation of [Smart house heating](https://github.com/roelsroels/smart-house-heating), with additional Nordic Fire pellet-stove safety handling and pellet-fuel cost planning.
 
-## Upstream attribution and license
+> **Upstream credit:** The original Smart House Heating project was created by [roelsroels](https://github.com/roelsroels). This repository builds on that project and retains its MIT license and copyright notice. The Nordic Fire-specific changes are maintained by Joeniie. This is an independent adaptation and is not an official release of, or endorsed by, the upstream maintainer.
 
-The upstream project is available at https://github.com/roelsroels/smart-house-heating and is licensed under the MIT License. The upstream copyright and license notice are retained in this derivative repository. Please preserve this attribution when copying or redistributing substantial portions of the original work.
+## Installation with HACS
 
-## Personal device context
+This repository uses its own Home Assistant integration domain: `smart_house_heating_nordic_fire`. It can therefore be installed alongside the upstream project without sharing the upstream integration's domain.
 
-- Pellet climate entity: `climate.pelletkachel`
-- Pellet status entity: `sensor.pelletkachel_status`
-- Stove: Nordic Fire Tjallmo
-- Alternate heat source: the existing LG air conditioner in this Home Assistant installation
+1. In Home Assistant, open **HACS → Integrations**.
+2. Open the menu and choose **Custom repositories**.
+3. Add `https://github.com/Joeniie/smart-house-heating-nordic-fire` with category **Integration**.
+4. Find **Smart House Heating – Nordic Fire** in HACS and install it.
+5. Restart Home Assistant, then add the integration under **Settings → Devices & services**.
 
-## Safety rule
+The integration manifest currently reports version `0.1.0`. A GitHub release/tag will be published after the renamed package and CI checks are fully validated.
 
-The pellet status sensor is authoritative for pellet-stove readiness. Only an explicit `OFF` state is considered safe to start the alternate source. `FINAL CLEANING` is a shutdown phase and must block an alternate start until the sensor actually reports `OFF`; an elapsed timer is never sufficient. Startup states must not trigger duplicate commands. `STAND-BY` is deliberately treated as ambiguous and is not equivalent to `OFF`.
+## Intended installation and equipment
 
-## Personal fuel assumptions
+This adaptation is maintained around one Home Assistant installation and its heating equipment. The current intended setup includes:
 
-Pellets: €6.50 per 15 kg, 4.8 kWh/kg, stated stove efficiency 90%. This gives approximately €0.1003 per kWh of useful heat. These values are personal installation assumptions, not upstream project defaults.
+- Nordic Fire Tjallmo pellet stove, exposed as `climate.pelletkachel`
+- Pellet status sensor: `sensor.pelletkachel_status`
+- An LG air conditioner as the alternative heat source (select the actual climate entity during setup)
 
-## Scope
+Entity IDs are installation-specific; select the matching entities from your own Home Assistant instance during configuration. This repository is not presented as a manufacturer-supported or universally validated Nordic Fire integration.
 
-This repository is maintained for the owner's own Home Assistant installation and equipment. It is a personal derivative of the upstream project, not a general-purpose Nordic Fire integration.
+## Pellet-stove safety interlock
+
+The pellet status sensor is authoritative for pellet-stove readiness. Only an explicit `OFF` state permits the alternative heat source to start after the pellet stove has been stopped. `FINAL CLEANING` remains a shutdown phase and blocks the alternative source until the sensor actually reports `OFF`; elapsed time alone is never sufficient. Startup states must not trigger duplicate commands. `STAND-BY` is treated as ambiguous and is not equivalent to `OFF`. Unknown or unavailable status must not be interpreted as safe.
+
+## Pellet-fuel cost assumptions
+
+The initial personal calculation uses €6.50 per 15 kg bag, 4.8 kWh/kg and 90% stove efficiency. That corresponds to approximately €0.1003 per kWh of useful heat. The bag price can be adjusted in the integration settings; the energy content and efficiency are assumptions for this installation, not universal product specifications.
+
+## Operating guidance
+
+Start by checking the integration in advice mode. Verify entity selection, price data and recommendations before considering any autonomous source switching. The code and CI tests do not replace commissioning and cautious validation on the actual heating equipment.
+
+## License
+
+MIT License. See [LICENSE](LICENSE) for the retained upstream copyright notice and the adaptation attribution.
