@@ -403,10 +403,6 @@ class SafeController:
                         await self._disarm("unsafe_entity", now)
                         return
                     item = self._owned.get(entity_id)
-                    if item and not self._expected(snapshot, item, now):
-                        await self._forget(entity_id)
-                        await self._disarm("manual_override", now)
-                        return
                     if (
                         item
                         and now > item.pending_until
@@ -430,6 +426,10 @@ class SafeController:
                             "detected_at": now.isoformat(),
                         }
                         await self._disarm("command_not_acknowledged", now)
+                        return
+                    if item and not self._expected(snapshot, item, now):
+                        await self._forget(entity_id)
+                        await self._disarm("manual_override", now)
                         return
                     previous = self._observed.get(entity_id)
                     if (
