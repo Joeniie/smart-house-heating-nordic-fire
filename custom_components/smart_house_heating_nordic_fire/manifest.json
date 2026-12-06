@@ -23,5 +23,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Joeniie/smart-house-heating-nordic-fire/issues",
   "requirements": [],
-  "version": "0.3.0b1"
+  "version": "0.3.0b2"
 }
