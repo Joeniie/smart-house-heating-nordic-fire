@@ -1,5 +1,4 @@
 from custom_components.smart_house_heating.models import Settings
-
 from custom_components.smart_house_heating.planner import compute_snapshot
 
 
