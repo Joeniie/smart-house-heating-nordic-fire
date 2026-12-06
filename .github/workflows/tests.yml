@@ -39,7 +39,7 @@ jobs:
         with:
           node-version: '26'
       - name: Check the dashboard module
-        run: node --check custom_components/smart_house_heating/frontend/smart-house-heating-card.js
+        run: node --check custom_components/smart_house_heating_nordic_fire/frontend/smart-house-heating-card.js
       - name: Test dashboard logic and interactions
         run: node --test tests/frontend/*.test.mjs
       - name: Run tests without real devices
