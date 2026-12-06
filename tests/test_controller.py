@@ -734,7 +734,9 @@ def test_daily_write_guard_persists_across_restart_and_reserves_off_commands():
     async def scenario():
         adapter = FakeAdapter()
         controller = SafeController(adapter, daily_write_limits={"climate.boiler": 2})
-        await controller._send_device_command("climate.boiler", "heat", 20.0, NOW)
+        await controller.async_arm()
+        await controller.async_cycle(**cycle_values())
+        assert controller.daily_write_status["climate.boiler"]["count"] == 1
         await controller._send_device_command("climate.boiler", "heat", 21.0, NOW)
         assert controller.daily_write_status["climate.boiler"]["count"] == 2
         assert controller.daily_write_status["climate.boiler"]["remaining_normal"] == 0
