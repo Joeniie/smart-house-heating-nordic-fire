@@ -424,7 +424,9 @@ class SafeController:
                             "observed_temperature": snapshot.target_temperature,
                             "available": snapshot.available,
                             "temperature_unit": snapshot.temperature_unit,
-                            "acknowledgement_timeout_seconds": int(self._acknowledgement.total_seconds()),
+                            "acknowledgement_timeout_seconds": int(
+                                self._acknowledgement.total_seconds()
+                            ),
                             "detected_at": now.isoformat(),
                         }
                         await self._disarm("command_not_acknowledged", now)
@@ -504,7 +506,10 @@ class SafeController:
                 self.reason = "minimum_dwell" if held_for_dwell else "controlled"
             except Exception as err:  # Device and persistence errors are fail-safe events.
                 self.last_error = type(err).__name__
-                if self.last_failure is None or self.last_failure.get("detected_at") != now.isoformat():
+                if (
+                    self.last_failure is None
+                    or self.last_failure.get("detected_at") != now.isoformat()
+                ):
                     self.last_failure = {
                         "kind": "controller_exception",
                         "exception_type": type(err).__name__,
