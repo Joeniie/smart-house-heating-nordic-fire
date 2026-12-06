@@ -6,6 +6,7 @@ import math
 from collections import deque
 from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from homeassistant.components import persistent_notification
 from homeassistant.components.climate import ClimateEntityFeature
@@ -47,7 +48,7 @@ def finite(value):
         return None
     try:
         result = float(value)
-    except ValueError, TypeError, OverflowError:
+    except (ValueError, TypeError, OverflowError):
         return None
     return result if math.isfinite(result) else None
 
@@ -209,6 +210,9 @@ class HeatingCoordinator(DataUpdateCoordinator):
         self.last_advice_inputs = None
         self.history = []
         self.history_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.history")
+        self.cost_history = []
+        self.cost_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.daily_costs")
+        self._cost_last_at = None
         self._test_entities = set()
         self._test_task = None
         self._last_disarm_notification = None
@@ -216,6 +220,9 @@ class HeatingCoordinator(DataUpdateCoordinator):
     async def async_initialize(self):
         journal = await self.store.async_load()
         history = await self.history_store.async_load()
+        costs = await self.cost_store.async_load()
+        if isinstance(costs, list):
+            self.cost_history = [item for item in costs if isinstance(item, dict)][-30:]
         if isinstance(history, list):
             self.history = [item for item in history if isinstance(item, dict)][-3:]
         self.controller = SafeController(
@@ -292,7 +299,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 gas_points = self._local_gas(now, options)
                 if self.last_error == "invalid_gas_price":
                     self.last_error = self._provider_error
-            except ValueError, TypeError, KeyError:
+            except (ValueError, TypeError, KeyError):
                 self.last_error = "invalid_gas_price"
         return Forecast(tuple(points), gas_points, tuple(weather), updated, weather_fetched_at)
 
@@ -394,7 +401,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 )
                 if self.last_error == "invalid_local_prices":
                     self.last_error = self._provider_error
-            except ValueError, TypeError, KeyError:
+            except (ValueError, TypeError, KeyError):
                 self.forecast = replace(self.forecast, electricity=(), gas=())
                 self.last_error = "invalid_local_prices"
         inside, reported_at = self.indoor()
@@ -500,9 +507,51 @@ class HeatingCoordinator(DataUpdateCoordinator):
                     await self.controller.async_recover(now=now)
             else:
                 await self._control(now)
+            await self._record_daily_cost(now)
             if was_armed and not self.controller.armed:
                 self._notify_control_disabled(self.controller.reason or previous_reason)
             self._publish_plan()
+
+
+    async def _record_daily_cost(self, now):
+        """Accrue a modelled estimate while autonomous control is armed.
+
+        This is not a meter reading: it prorates the planner's estimated hourly
+        heat cost over elapsed minutes. Long gaps and paused control are excluded.
+        """
+        previous = self._cost_last_at
+        self._cost_last_at = now
+        if previous is None or not self.controller.armed or not self.plan or not self.plan.slots:
+            return
+        seconds = (now - previous).total_seconds()
+        if seconds <= 0 or seconds > 120:
+            return
+        slot = next((item for item in self.plan.slots if item.start <= now < item.end), None)
+        if slot is None:
+            return
+        costs = {}
+        if slot.strategy in ("hp", "hybrid") and slot.hp_hourly_cost is not None:
+            costs["hp"] = max(0.0, float(slot.hp_hourly_cost))
+        if slot.strategy in ("gas", "hybrid") and slot.gas_hourly_cost is not None:
+            costs["gas"] = max(0.0, float(slot.gas_hourly_cost))
+        if not costs:
+            return
+        local_now = now.astimezone(ZoneInfo(self.settings.timezone))
+        day = local_now.date().isoformat()
+        record = next((item for item in self.cost_history if item.get("date") == day), None)
+        if record is None:
+            record = {"date": day, "total_eur": 0.0, "sources": {"hp": 0.0, "gas": 0.0}, "basis": "estimated_planner"}
+            self.cost_history.append(record)
+        fraction = seconds / 3600
+        for source, hourly in costs.items():
+            amount = hourly * fraction
+            record["sources"][source] = round(float(record["sources"].get(source, 0)) + amount, 5)
+            record["total_eur"] = round(float(record.get("total_eur", 0)) + amount, 5)
+        self.cost_history = sorted(self.cost_history, key=lambda item: item.get("date", ""))[-30:]
+        try:
+            await self.cost_store.async_save(self.cost_history)
+        except OSError:
+            _LOGGER.debug("Could not save estimated daily heating costs")
 
     def _notify_control_disabled(self, reason):
         """Explain a real autonomous-control stop once per reason transition."""
