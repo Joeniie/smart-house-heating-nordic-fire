@@ -131,7 +131,7 @@ class SafeController:
             for item in self._owned.values()
         )
         return {
-            "version": 3,
+            "version": 2 if mode_journal else 1,
             "daily_writes": self._daily_writes,
             "owned": {
                 entity_id: {
