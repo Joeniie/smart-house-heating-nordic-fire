@@ -733,9 +733,7 @@ def test_acknowledgement_timeout_records_exact_entity_command_and_observed_state
 def test_daily_write_guard_persists_across_restart_and_reserves_off_commands():
     async def scenario():
         adapter = FakeAdapter()
-        controller = SafeController(
-            adapter, daily_write_limits={"climate.boiler": 2}
-        )
+        controller = SafeController(adapter, daily_write_limits={"climate.boiler": 2})
         await controller._send_device_command("climate.boiler", "heat", 20.0, NOW)
         await controller._send_device_command("climate.boiler", "heat", 21.0, NOW)
         assert controller.daily_write_status["climate.boiler"]["count"] == 2
