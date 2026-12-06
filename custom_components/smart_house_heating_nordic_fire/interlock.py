@@ -48,11 +48,11 @@ def evaluate_pellet_interlock(
     if pellet_selected:
         if status.phase is PelletPhase.OFF:
             return InterlockDecision(
-                InterlockAction.NORMAL, True, True, "pellet_status_off"
+                InterlockAction.NORMAL, True, False, "pellet_status_off"
             )
         if status.phase is PelletPhase.RUNNING:
             return InterlockDecision(
-                InterlockAction.NORMAL, False, True, "pellet_already_running"
+                InterlockAction.NORMAL, False, False, "pellet_already_running"
             )
         return InterlockDecision(
             InterlockAction.BLOCK_PELLET_START,
@@ -71,7 +71,7 @@ def evaluate_pellet_interlock(
 
     if status.phase is PelletPhase.OFF:
         return InterlockDecision(
-            InterlockAction.NORMAL, True, True, "pellet_status_off"
+            InterlockAction.NORMAL, False, True, "pellet_status_off"
         )
 
     return InterlockDecision(
