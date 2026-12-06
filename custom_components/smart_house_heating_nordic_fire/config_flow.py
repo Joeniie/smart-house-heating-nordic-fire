@@ -248,7 +248,6 @@ UI_GROUPS = {}
 BASIC_FIELDS = {
     "prices": (
         "electricity_price_entity_id",
-        "gas_price_entity_id",
         "prices_all_in_confirmed",
     ),
     "sources": (

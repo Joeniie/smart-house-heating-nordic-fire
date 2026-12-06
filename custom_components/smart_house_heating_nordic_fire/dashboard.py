@@ -116,7 +116,7 @@ def _profiles(coordinator) -> dict[str, dict[str, Any]]:
     result = {}
     for key, prefix, source, default_name in (
         ("hp", "heat_pump", settings.heat_pump, "Heat pump (Airco)"),
-        ("gas", "boiler", settings.boiler, "Gas/CV heating"),
+        ("pellet", "boiler", settings.boiler, "Nordic Fire pellet stove"),
     ):
         profile = {
             "enabled": source is not None,

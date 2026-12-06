@@ -20,11 +20,16 @@ The integration manifest currently reports version `0.1.0`. A GitHub release/tag
 
 This adaptation is maintained around one Home Assistant installation and its heating equipment. The current intended setup includes:
 
-- Nordic Fire Tjallmo pellet stove, exposed as `climate.pelletkachel`
+- LG air conditioner as the heat-pump source
+- Nordic Fire Tjallmo pellet stove as a separate pellet source, exposed as `climate.pelletkachel`
 - Pellet status sensor: `sensor.pelletkachel_status`
 - An LG air conditioner as the alternative heat source (select the actual climate entity during setup)
 
 Entity IDs are installation-specific; select the matching entities from your own Home Assistant instance during configuration. This repository is not presented as a manufacturer-supported or universally validated Nordic Fire integration.
+
+## Room-temperature handling
+
+A stable room-temperature reading is valid even when its numeric value does not change for an extended period. An old Home Assistant `last_reported` timestamp is shown as a warning, not treated as proof that the temperature sensor is faulty. Unavailable, unknown, non-numeric or future-dated readings still block autonomous control.
 
 ## Pellet-stove safety interlock
 

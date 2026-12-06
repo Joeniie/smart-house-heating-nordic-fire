@@ -212,7 +212,7 @@ def control_readiness(
             warnings.append(
                 f"{device['name']} does not report a temperature step. Home Assistant/device validation and state acknowledgements remain in effect."
             )
-    if settings.boiler and settings.boiler.climate_entity_id:
+    if settings.boiler and settings.boiler.climate_entity_id and not options.get("pellet_status_entity_id"):
         warnings.append(
             "Central Gas/CV thermostat scope: it may affect other rooms. Verify its heating zone before enabling control."
         )
@@ -226,8 +226,6 @@ def control_readiness(
         "Automation inspection is limited to explicit entity targets in loaded HA automation configurations. Device/area targets, templates, scripts and external device schedules may also change modes."
     )
     expires = now + timedelta(seconds=60)
-    if updated is not None and not allow_stale_indoor:
-        expires = min(expires, updated + timedelta(seconds=options["indoor_max_age_seconds"]))
     return {
         "ready": not problems,
         "checked_at": now.isoformat(),

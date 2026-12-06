@@ -247,10 +247,10 @@ async def test_readiness_lists_all_reported_failures_without_services(home):
     assert not report["ready"]
     messages = "\n".join(i["message"] for i in report["issues"])
     assert "setback 16" in messages and "18–30" in messages
-    assert "climate.nest is off" not in messages and "1800-second" in messages
+    assert "climate.nest is off" not in messages and "1800-second" not in messages
+    assert any("niet opnieuw gerapporteerd" in warning for warning in report["warnings"])
     assert {i["code"] for i in report["issues"]} >= {
         "entity_temperature_limits",
-        "stale_indoor_temperature",
     }
     calls.assert_not_awaited()
     assert home.states.get("climate.nest").state == "off"
