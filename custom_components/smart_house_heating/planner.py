@@ -17,7 +17,15 @@ HOUR = timedelta(hours=1)
 
 def estimate_cop(outside: float, target: float, correction: float = 100) -> float:
     """Keep the website's air-to-air COP curve, interpolation and defrost factor."""
-    points = ((-10, 2.15), (-7, 2.45), (-2, 3.05), (2, 3.65), (7, 4.55), (10, 5.05), (15, 5.35))
+    points = (
+        (-10, 2.15),
+        (-7, 2.45),
+        (-2, 3.05),
+        (2, 3.65),
+        (7, 4.55),
+        (10, 5.05),
+        (15, 5.35),
+    )
     cop = points[0][1]
     for (x0, y0), (x1, y1) in zip(points, points[1:], strict=False):
         if outside <= x1:
@@ -61,6 +69,7 @@ def compute_snapshot(
     outside: float,
     inside: float,
     target: float | None = None,
+    boiler_heat_cost: float | None = None,
 ) -> Snapshot:
     """Preserve website cost equations and the boiler-on-cost-tie decision."""
     target = settings.target_temperature if target is None else finite_number(target)
@@ -70,10 +79,18 @@ def compute_snapshot(
     cop = estimate_cop(outside, target, hp.cop_correction) if hp else None
     hp_price = finite_number(electricity) / cop if hp and cop else None
     gas_price = (
-        finite_number(gas) / (settings.gas_energy_kwh_m3 * boiler.efficiency) if boiler else None
+        finite_number(boiler_heat_cost)
+        if boiler and boiler_heat_cost is not None
+        else finite_number(gas) / (settings.gas_energy_kwh_m3 * boiler.efficiency)
+        if boiler
+        else None
     )
     steady_demand = (
-        settings.room_area_m2 * settings.heat_loss_w_m2 * max(0, target - outside) / 20 / 1000
+        settings.room_area_m2
+        * settings.heat_loss_w_m2
+        * max(0, target - outside)
+        / 20
+        / 1000
     )
     warmup_demand = max(0, target - inside) * 0.55
     demand = min(7.5, max(0.3, steady_demand + warmup_demand))
@@ -84,7 +101,8 @@ def compute_snapshot(
             demand * hp_price
             if gas_price is None
             else (
-                min(hp.capacity_kw, demand) * hp_price + max(0, demand - hp.capacity_kw) * gas_price
+                min(hp.capacity_kw, demand) * hp_price
+                + max(0, demand - hp.capacity_kw) * gas_price
             )
         )
     gas_hourly = demand * gas_price if gas_price is not None else None
@@ -96,7 +114,9 @@ def compute_snapshot(
         strategy = "hybrid" if limited else "hp"
     else:
         strategy = "gas"
-    return Snapshot(strategy, cop, hp_price, gas_price, demand, hp_hourly, gas_hourly, limited)
+    return Snapshot(
+        strategy, cop, hp_price, gas_price, demand, hp_hourly, gas_hourly, limited
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,7 +146,9 @@ class Plan:
 
 
 def interval_average(
-    points: tuple[PricePoint, ...] | tuple[WeatherPoint, ...], start: datetime, end: datetime
+    points: tuple[PricePoint, ...] | tuple[WeatherPoint, ...],
+    start: datetime,
+    end: datetime,
 ) -> float | None:
     """Weighted average only when the entire interval has unique coverage."""
     cursor, total = start, 0.0
@@ -158,7 +180,11 @@ def _gas_at(
 
 
 def build_plan(
-    settings: Settings, forecast: Forecast, now: datetime, inside_temperature: float
+    settings: Settings,
+    forecast: Forecast,
+    now: datetime,
+    inside_temperature: float,
+    pellet_cost_per_useful_kwh: float | None = None,
 ) -> Plan:
     """Return at most 24 contiguous covered hours, refreshing the current target.
 
@@ -185,25 +211,39 @@ def build_plan(
         slot_start = start + index * HOUR
         slot_end = slot_start + HOUR
         electricity = interval_average(forecast.electricity, slot_start, slot_end)
-        gas, gas_estimated = _gas_at(
-            forecast.gas, slot_start, slot_end, settings.max_gas_carry_hours
+        gas, gas_estimated = (
+            (None, False)
+            if pellet_cost_per_useful_kwh is not None
+            else _gas_at(
+                forecast.gas, slot_start, slot_end, settings.max_gas_carry_hours
+            )
         )
         outside = interval_average(forecast.weather, slot_start, slot_end)
         if settings.heat_pump and electricity is None:
             status = "missing_electricity"
             break
-        if settings.boiler and gas is None:
+        if settings.boiler and gas is None and pellet_cost_per_useful_kwh is None:
             status = "missing_gas"
             break
         if outside is None:
             status = "missing_weather"
             break
         electricity = (
-            electricity + settings.electricity_surcharge if electricity is not None else None
+            electricity + settings.electricity_surcharge
+            if electricity is not None
+            else None
         )
         gas = gas + settings.gas_surcharge if gas is not None else None
         target = temperature_at(settings, now if index == 0 else slot_start)
-        result = compute_snapshot(settings, electricity, gas, outside, inside, target)
+        result = compute_snapshot(
+            settings,
+            electricity,
+            gas,
+            outside,
+            inside,
+            target,
+            pellet_cost_per_useful_kwh,
+        )
         slots.append(
             PlanSlot(
                 slot_start,
@@ -223,4 +263,8 @@ def build_plan(
                 result.capacity_limited,
             )
         )
-    return Plan(tuple(slots), status if not slots or len(slots) == 24 else f"limited_{status}", now)
+    return Plan(
+        tuple(slots),
+        status if not slots or len(slots) == 24 else f"limited_{status}",
+        now,
+    )

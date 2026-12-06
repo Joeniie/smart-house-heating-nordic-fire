@@ -9,6 +9,7 @@
     "energy.energy_prices"
   ],
   "codeowners": [
+    "@Joeniie",
     "@roelsroels"
   ],
   "config_flow": true,
@@ -17,10 +18,10 @@
     "http",
     "persistent_notification"
   ],
-  "documentation": "https://github.com/roelsroels/smart-house-heating",
+  "documentation": "https://github.com/Joeniie/smart-house-heating-nordic-fire",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/roelsroels/smart-house-heating/issues",
+  "issue_tracker": "https://github.com/Joeniie/smart-house-heating-nordic-fire/issues",
   "requirements": [],
   "version": "0.6.0"
 }

@@ -11,7 +11,7 @@ SENSORS = {
     "electricity_price": ("Electricity price", "EUR/kWh"),
     "gas_price": ("Gas price", "EUR/m³"),
     "hp_heat_price": ("Heat pump (Airco) heat price", "EUR/kWh"),
-    "gas_heat_price": ("Gas/CV heat price", "EUR/kWh"),
+    "gas_heat_price": ("Boiler heat price", "EUR/kWh"),
     "cop": ("Estimated COP", None),
     "heat_demand_kw": ("Estimated heat demand", "kW"),
     "outside_temperature": ("Forecast outdoor temperature", "°C"),
@@ -55,7 +55,8 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
         self._attr_unique_id = f"{coordinator.entry.entry_id}_{key}"
         self._attr_name, self._attr_native_unit_of_measurement = SENSORS[key]
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, coordinator.entry.entry_id)}, name=coordinator.options["name"]
+            identifiers={(DOMAIN, coordinator.entry.entry_id)},
+            name=coordinator.options["name"],
         )
 
     @property
@@ -100,7 +101,8 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
             controller = self.coordinator.controller
             return {
                 "armed": controller.armed,
-                "recovery_pending": not controller.armed and controller.recovery_pending,
+                "recovery_pending": not controller.armed
+                and controller.recovery_pending,
                 "last_error": controller.last_error,
                 "data_error": self.coordinator.last_error,
             }
