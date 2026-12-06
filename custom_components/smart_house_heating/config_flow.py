@@ -76,6 +76,14 @@ def validate_config(data: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("Select a gas price sensor")
         if normalized["prices_all_in_confirmed"] is not True:
             raise ValueError("Confirm price units and inclusion of taxes/fees")
+    pellet_price = normalized["pellet_bag_price_eur"]
+    if (
+        isinstance(pellet_price, bool)
+        or not isinstance(pellet_price, (int, float))
+        or not math.isfinite(pellet_price)
+        or not 1 <= pellet_price <= 100
+    ):
+        raise ValueError("Pellet bag price must be between 1 and 100 EUR")
     for key in ("electricity_price_factor", "gas_price_factor"):
         value = normalized[key]
         if (
@@ -235,6 +243,7 @@ def schema(section: str, values: dict[str, Any]) -> vol.Schema:
         add("boiler_model", str, True)
         add("boiler_entity_id", entity("climate"), True)
         add("pellet_status_entity_id", entity("sensor"), True)
+        add("pellet_bag_price_eur", number(1, 100, 0.01))
         add("boiler_efficiency", number(0.1, 1.0, 0.01))
         add("gas_energy_kwh_m3", number(1, 20, 0.01))
         add("min_dwell_seconds", number(60, 7200, 1))
@@ -256,6 +265,7 @@ BASIC_FIELDS = {
         "boiler_enabled",
         "boiler_entity_id",
         "pellet_status_entity_id",
+        "pellet_bag_price_eur",
     ),
     "room": (
         "indoor_temperature_entity_id",

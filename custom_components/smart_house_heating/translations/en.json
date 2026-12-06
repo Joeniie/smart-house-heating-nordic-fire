@@ -49,14 +49,16 @@
           "heat_pump_entity_id": "Heat pump (Airco) thermostat (optional for advice)",
           "boiler_enabled": "Include Gas/CV heating",
           "boiler_entity_id": "Gas/CV heating thermostat (optional for advice)",
-          "pellet_status_entity_id": "Nordic Fire pellet stove status sensor"
+          "pellet_status_entity_id": "Nordic Fire pellet stove status sensor",
+          "pellet_bag_price_eur": "Pellet bag price (€)"
         },
         "data_description": {
           "heat_pump_enabled": "Include Heat pump (Airco) in the price comparison and plan.",
           "heat_pump_entity_id": "Choose the existing Airco/heat-pump climate entity. Off is allowed; autonomous control can start it.",
           "boiler_enabled": "Include Gas/CV heating in the price comparison and plan.",
           "boiler_entity_id": "Select the existing Gas/CV heating thermostat. Leave blank for advice only. Map each device to one source and one zone.",
-          "pellet_status_entity_id": "This sensor determines when the pellet stove is fully off. Only OFF allows the heat pump to start."
+          "pellet_status_entity_id": "This sensor determines when the pellet stove is fully off. Only OFF allows the heat pump to start.",
+          "pellet_bag_price_eur": "Enter the price you currently pay for one bag of pellets. Calculation assumes a 15 kg bag, 4.8 kWh/kg and 90% efficiency."
         }
       },
       "schedule": {

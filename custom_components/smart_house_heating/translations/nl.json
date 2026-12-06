@@ -49,14 +49,16 @@
           "heat_pump_entity_id": "Warmtepomp-/aircothermostaat (optioneel voor advies)",
           "boiler_enabled": "Gas-/cv-verwarming opnemen",
           "boiler_entity_id": "Thermostaat voor gas-/cv-verwarming (optioneel voor advies)",
-          "pellet_status_entity_id": "Pelletstatussensor van de Nordic Fire-kachel"
+          "pellet_status_entity_id": "Pelletstatussensor van de Nordic Fire-kachel",
+          "pellet_bag_price_eur": "Prijs per zak pellets (€)"
         },
         "data_description": {
           "heat_pump_enabled": "Neem de warmtepomp (airco) op in de prijsvergelijking en planning.",
           "heat_pump_entity_id": "Kies de bestaande Airco/warmtepomp-entiteit. Uit is toegestaan; de autonome regeling kan deze starten.",
           "boiler_enabled": "Neem gas-/cv-verwarming op in de prijsvergelijking en planning.",
           "boiler_entity_id": "Kies de bestaande thermostaat voor gas-/cv-verwarming. Laat leeg voor alleen advies. Koppel elk apparaat aan één bron en één zone.",
-          "pellet_status_entity_id": "Deze sensor bepaalt wanneer de pelletkachel volledig uit is. Alleen OFF geeft toestemming om de airco te starten."
+          "pellet_status_entity_id": "Deze sensor bepaalt wanneer de pelletkachel volledig uit is. Alleen OFF geeft toestemming om de airco te starten.",
+          "pellet_bag_price_eur": "Vul de prijs in die je momenteel betaalt voor één zak pellets. De berekening gaat uit van een zak van 15 kg, 4,8 kWh/kg en 90% rendement."
         }
       },
       "schedule": {

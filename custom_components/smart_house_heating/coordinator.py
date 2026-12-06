@@ -442,7 +442,9 @@ class HeatingCoordinator(DataUpdateCoordinator):
             "generated_at": now,
         }
         pellet_cost = (
-            PelletFuel().cost_per_useful_kwh
+            PelletFuel(
+                price_per_bag_eur=float(self.options["pellet_bag_price_eur"])
+            ).cost_per_useful_kwh
             if self.options.get("pellet_status_entity_id") and self.settings.boiler
             else None
         )

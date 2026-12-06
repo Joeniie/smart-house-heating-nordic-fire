@@ -23,4 +23,5 @@ DEFAULTS = {
     "temperature_timeout_action": "turn_off",
     "min_dwell_seconds": 900,
     "inside_temperature": 19.5,
+    "pellet_bag_price_eur": 6.50,
 }
