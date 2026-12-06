@@ -291,7 +291,8 @@ export class SmartHouseHeatingCard extends HTMLElement {
     const focus = this.shadowRoot.activeElement?.dataset?.focus;
     // Replacing shadowRoot.innerHTML resets the browser's vertical scroll anchoring.
     // Keep every scrollable Home Assistant ancestor (view, panel and document),
-    // not only the card's horizontal timeline, and restore after the new layout.
+    // not only the card's horizontal timeline. This also prevents focus changes
+    // and tab rerenders from moving the user back to the top of the dashboard.
     const scrollPositions = [];
     let ancestor = this;
     while (ancestor) {
