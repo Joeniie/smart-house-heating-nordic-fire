@@ -199,6 +199,10 @@ def control_readiness(
             )
         )
     warnings = []
+    if updated is not None and (now - updated).total_seconds() > options["indoor_max_age_seconds"]:
+        warnings.append(
+            "De kamertemperatuur is al een tijd niet opnieuw gerapporteerd. De huidige geldige meetwaarde blijft bruikbaar; controleer de sensor als dit onverwacht is."
+        )
     if allow_stale_indoor:
         warnings.append(
             "Room reading timed out: using the last-known cheapest source with thermostat limits; autonomous control remains enabled."

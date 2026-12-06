@@ -39,14 +39,11 @@ def input_issues(
                 "A reported Celsius room temperature is required for control.",
             )
         )
-    elif (now - indoor_updated_at).total_seconds() < -5 or (
-        not allow_stale_indoor
-        and (now - indoor_updated_at).total_seconds() > max_indoor_age_seconds
-    ):
+    elif (now - indoor_updated_at).total_seconds() < -5:
         problems.append(
             issue(
-                "stale_indoor_temperature",
-                f"Room temperature exceeds the {max_indoor_age_seconds:g}-second age limit (or has a future timestamp).",
+                "future_indoor_temperature",
+                "The room-temperature report has a future timestamp; check the Home Assistant clock and sensor.",
             )
         )
     if finite(indoor_temperature) and not min_temperature <= indoor_temperature < max_temperature:

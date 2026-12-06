@@ -548,7 +548,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
             and self._last_cheapest in self.mapped_entities
             and inside is not None
             and updated is not None
-            and (now - updated).total_seconds() > self.options["indoor_max_age_seconds"]
+            and (now - updated).total_seconds() < -5
         )
 
     async def _control(self, now):
@@ -556,7 +556,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
         timed_out = (
             inside is None
             or updated is None
-            or not -5 <= (now - updated).total_seconds() <= self.options["indoor_max_age_seconds"]
+            or (now - updated).total_seconds() < -5
         )
         fallback = self._temperature_fallback(now)
         if timed_out and not fallback:

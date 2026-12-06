@@ -480,3 +480,18 @@ async def test_auto_check_suggests_usable_forecast_without_changing_selection(ho
     assert not report["ok"]
     assert [s["entity_id"] for s in report["suggestions"]] == ["sensor.tibber_prices_native"]
     assert config["electricity_price_entity_id"] == "sensor.current_price"
+
+
+async def test_unchanged_indoor_temperature_is_not_blocked_by_old_last_reported(home):
+    home.states.get("sensor.room").last_reported = NOW - timedelta(hours=1)
+    report = control_readiness(home, options(), now=NOW, prices_fresh=True)
+    assert report["ready"]
+    assert not any(i["code"] == "stale_indoor_temperature" for i in report["issues"])
+    assert any("niet opnieuw gerapporteerd" in w for w in report["warnings"])
+
+
+async def test_future_indoor_temperature_timestamp_still_blocks(home):
+    home.states.get("sensor.room").last_reported = NOW + timedelta(minutes=1)
+    report = control_readiness(home, options(), now=NOW, prices_fresh=True)
+    assert not report["ready"]
+    assert any(i["code"] == "future_indoor_temperature" for i in report["issues"])

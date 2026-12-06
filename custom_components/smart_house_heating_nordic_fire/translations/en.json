@@ -43,22 +43,22 @@
       },
       "sources": {
         "title": "Heating sources",
-        "description": "Choose this room’s heating sources and their existing thermostats. Names and models come from HA where available. Review the example performance values under Advanced → Device profiles.",
+        "description": "Choose the heating sources for this room. Map the existing LG air-conditioner thermostat and Nordic Fire pellet-stove thermostat. The pellet status sensor determines when the stove is fully off. The pellet bag price is configurable.",
         "data": {
           "heat_pump_enabled": "Include Heat pump (Airco)",
           "heat_pump_entity_id": "Heat pump (Airco) thermostat (optional for advice)",
-          "boiler_enabled": "Include Gas/CV heating",
-          "boiler_entity_id": "Gas/CV heating thermostat (optional for advice)",
-          "pellet_status_entity_id": "Nordic Fire pellet stove status sensor",
+          "boiler_enabled": "Nordic Fire pellet stove",
+          "boiler_entity_id": "Pellet-stove thermostat",
+          "pellet_status_entity_id": "Pellet-stove status sensor",
           "pellet_bag_price_eur": "Pellet bag price (€)"
         },
         "data_description": {
           "heat_pump_enabled": "Include Heat pump (Airco) in the price comparison and plan.",
           "heat_pump_entity_id": "Choose the existing Airco/heat-pump climate entity. Off is allowed; autonomous control can start it.",
-          "boiler_enabled": "Include Gas/CV heating in the price comparison and plan.",
-          "boiler_entity_id": "Select the existing Gas/CV heating thermostat. Leave blank for advice only. Map each device to one source and one zone.",
-          "pellet_status_entity_id": "This sensor determines when the pellet stove is fully off. Only OFF allows the heat pump to start.",
-          "pellet_bag_price_eur": "Enter the price you currently pay for one bag of pellets. Calculation assumes a 15 kg bag, 4.8 kWh/kg and 90% efficiency."
+          "boiler_enabled": "Include the Nordic Fire pellet stove in cost comparison and planning.",
+          "boiler_entity_id": "Select climate.pelletkachel. Leave empty for advice only; autonomous control requires the thermostat.",
+          "pellet_status_entity_id": "Select sensor.pelletkachel_status. Only OFF releases the air conditioner after shutdown. STAND-BY and FINAL CLEANING are not sufficient.",
+          "pellet_bag_price_eur": "Enter your current price per bag. Only this price is configurable; the calculation uses fixed assumptions of 15 kg per bag, 4.8 kWh/kg and 90% efficiency."
         }
       },
       "schedule": {

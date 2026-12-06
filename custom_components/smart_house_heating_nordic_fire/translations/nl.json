@@ -18,7 +18,7 @@
         "description": "Kies uw bestaande prijssensoren. Ondersteunde prognoses en eenheden worden automatisch herkend. Controleer zelf of belastingen en toeslagen zijn inbegrepen.",
         "data": {
           "electricity_price_entity_id": "Sensor voor de stroomprijs",
-          "gas_price_entity_id": "Sensor voor de gasprijs",
+          "gas_price_entity_id": "Gasprijssensor (alleen indien gas/CV wordt gebruikt)",
           "prices_all_in_confirmed": "Ik bevestig dat deze prijzen btw, belastingen en leverancierskosten bevatten"
         },
         "data_description": {
@@ -43,22 +43,22 @@
       },
       "sources": {
         "title": "Verwarmingsbronnen",
-        "description": "Kies de verwarmingen voor deze kamer en koppel hun bestaande thermostaten. Namen en apparaatmodellen worden waar beschikbaar uit HA overgenomen. Controleer de voorbeeldprestaties onder Geavanceerd → Apparaatprofielen.",
+        "description": "Kies de verwarmingen voor deze kamer. Koppel de bestaande thermostaat van de LG-airco en de Nordic Fire-pelletkachel. De pelletstatussensor bepaalt wanneer de kachel volledig uit is. De pelletprijs per zak is instelbaar.",
         "data": {
           "heat_pump_enabled": "Warmtepomp (airco) opnemen",
           "heat_pump_entity_id": "Warmtepomp-/aircothermostaat (optioneel voor advies)",
-          "boiler_enabled": "Gas-/cv-verwarming opnemen",
-          "boiler_entity_id": "Thermostaat voor gas-/cv-verwarming (optioneel voor advies)",
-          "pellet_status_entity_id": "Pelletstatussensor van de Nordic Fire-kachel",
+          "boiler_enabled": "Pelletkachel (Nordic Fire) opnemen",
+          "boiler_entity_id": "Thermostaat van de pelletkachel",
+          "pellet_status_entity_id": "Statussensor van de pelletkachel",
           "pellet_bag_price_eur": "Prijs per zak pellets (€)"
         },
         "data_description": {
           "heat_pump_enabled": "Neem de warmtepomp (airco) op in de prijsvergelijking en planning.",
           "heat_pump_entity_id": "Kies de bestaande Airco/warmtepomp-entiteit. Uit is toegestaan; de autonome regeling kan deze starten.",
-          "boiler_enabled": "Neem gas-/cv-verwarming op in de prijsvergelijking en planning.",
-          "boiler_entity_id": "Kies de bestaande thermostaat voor gas-/cv-verwarming. Laat leeg voor alleen advies. Koppel elk apparaat aan één bron en één zone.",
-          "pellet_status_entity_id": "Deze sensor bepaalt wanneer de pelletkachel volledig uit is. Alleen OFF geeft toestemming om de airco te starten.",
-          "pellet_bag_price_eur": "Vul de prijs in die je momenteel betaalt voor één zak pellets. De berekening gaat uit van een zak van 15 kg, 4,8 kWh/kg en 90% rendement."
+          "boiler_enabled": "Neem de Nordic Fire-pelletkachel op in de prijsvergelijking en planning.",
+          "boiler_entity_id": "Selecteer climate.pelletkachel. Laat leeg voor alleen advies; voor autonome regeling is de thermostaat nodig.",
+          "pellet_status_entity_id": "Selecteer sensor.pelletkachel_status. Alleen de status OFF geeft na uitschakelen toestemming om de airco te starten. STAND-BY en FINAL CLEANING zijn niet voldoende.",
+          "pellet_bag_price_eur": "Vul zelf de actuele prijs per zak in. Alleen deze prijs is instelbaar; de berekening gebruikt vaste aannames van 15 kg per zak, 4,8 kWh/kg en 90% rendement."
         }
       },
       "schedule": {
