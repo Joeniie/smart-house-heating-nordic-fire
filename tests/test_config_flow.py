@@ -469,7 +469,7 @@ async def test_options_provider_change_collects_prices_and_preserves_room_profil
 async def test_options_enabling_pellet_source_does_not_require_gas_mapping(flow_hass):
     flow = options_flow(
         flow_hass,
-        ha_prices(boiler_enabled=False, gas_price_entity_id=None),
+        ha_prices(boiler_enabled=False, gas_price_entity_id=""),
     )
     result = await flow.async_step_sources(
         {
