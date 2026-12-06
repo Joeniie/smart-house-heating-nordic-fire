@@ -32,10 +32,7 @@ from .models import Forecast, PricePoint, Settings
 from .planner import build_plan
 from .providers import async_fetch_forecast, fetch_energyzero, fetch_weather
 from .readiness import control_readiness
-from smart_house_heating_nordic_fire.interlock import (
-    InterlockAction,
-    evaluate_pellet_interlock,
-)
+from .nordic_fire import InterlockAction, evaluate_pellet_interlock
 
 _LOGGER = logging.getLogger(__name__)
 
