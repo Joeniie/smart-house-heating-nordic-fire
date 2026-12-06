@@ -161,7 +161,7 @@ async def test_arm_switches_sources_then_restores(environment):
     await coordinator.async_pause()
     assert not coordinator.controller.armed
     assert hass.states.get("climate.hp").attributes["temperature"] == 19
-    assert hass.states.get("climate.boiler").attributes["temperature"] == 18
+        assert hass.states.get("climate.boiler").attributes["temperature"] == 18
     assert hass.states.get("climate.hp").state == "heat"
 
 
