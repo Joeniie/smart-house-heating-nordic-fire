@@ -1,5 +1,11 @@
 """Price comparison, forward plan, and visible control status."""
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -67,8 +73,6 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
         plan = self.coordinator.plan
         slots = plan.slots if plan else ()
         if self.key == "daily_cost_estimate":
-            from zoneinfo import ZoneInfo
-            from datetime import datetime
             day = datetime.now(ZoneInfo(self.coordinator.settings.timezone)).date().isoformat()
             row = next((item for item in self.coordinator.cost_history if item.get("date") == day), None)
             return round(float(row.get("total_eur", 0)), 2) if row else 0.0

@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict
-from zoneinfo import ZoneInfo
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from homeassistant.helpers import entity_registry as er
 
