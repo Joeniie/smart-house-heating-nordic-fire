@@ -699,6 +699,8 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 return
         self.adapter.context = context
         was_armed = self.controller.armed
+        if not was_armed:
+            self._last_disarm_notification = None
         await self.controller.async_arm()
         if self._closing:
             await self.controller.async_disarm("unloaded")

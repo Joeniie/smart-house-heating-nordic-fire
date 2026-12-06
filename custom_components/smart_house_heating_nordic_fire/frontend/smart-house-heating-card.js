@@ -316,6 +316,16 @@ export class SmartHouseHeatingCard extends HTMLElement {
     return `<details class="input-checks" open><summary>${text.mapping}</summary><dl>${rows.map(([key, value]) => `<dt>${escapeHTML(key)}</dt><dd>${escapeHTML(value ?? "—")}</dd>`).join("")}</dl>${[...(Array.isArray(report.issues) ? report.issues : []), ...(Array.isArray(report.warnings) ? report.warnings : [])].slice(0, 50).map((value) => `<p>${escapeHTML(value)}</p>`).join("")}</details>`;
   }
   _planning(model, text, language, timezone, now = Date.now()) {
+    text = { ...text };
+    if (model.attributes?.pellet_mode === true) {
+      text.gas = "Pellets";
+      text.cv = language === "nl" ? "Pelletkachel" : "Pellet stove";
+      text.estimatedGas = language === "nl" ? "Pelletprijs gebruikt · geschat" : "Pellet price used · estimated";
+      text.gasLimited = language === "nl" ? "De planning is beperkt door de beschikbare pelletprijsgegevens." : "The plan is limited by available pellet-price data.";
+      text.published = language === "nl" ? "Gepubliceerde stroomprijzen en weersverwachting. Pelletkosten zijn berekend op basis van het ingestelde pelletprofiel." : "Published electricity prices and outdoor forecast. Pellet costs use the configured pellet profile.";
+      text.hybridReason = language === "nl" ? "De warmtevraag overschrijdt het warmtepompvermogen; de pelletkachel ondersteunt." : "Heat demand exceeds heat-pump capacity; the pellet stove provides support.";
+      text.tieReason = language === "nl" ? "De geschatte verwarmingskosten zijn gelijk; het plan kiest de pelletkachel." : "Estimated heating costs are equal; the plan selects the pellet stove.";
+    }
     if (!model.valid) return `<div class="empty" role="status"><strong>${text.invalid}</strong><p class="muted">${model.reason === "missing_entity" ? text.missingEntity : model.reason.startsWith("stale") ? text.stale : text.missing}</p>${["gap_today", "forecast_gap", "tomorrow_not_published"].includes(model.attributes.input_validation?.coverage?.status) ? `<p>${text[model.attributes.input_validation.coverage.status]}</p>` : ""}${(Array.isArray(model.attributes.input_validation?.issues) ? model.attributes.input_validation.issues : []).slice(0, 10).map((value) => `<p>${escapeHTML(value)}</p>`).join("")}</div>`;
     const { slots, attributes } = model, names = attributes.source_names;
     const history = planningHistory(attributes, slots), timeline = [...history, ...slots];
@@ -351,7 +361,7 @@ export class SmartHouseHeatingCard extends HTMLElement {
       rows += selected.map((metric) => {
         const pellet = attrs.pellet_mode === true;
     const pelletLabels = { gas_price: ["Pellet price", "Pelletprijs"], boiler_efficiency: ["Pellet stove efficiency", "Rendement pelletkachel"], gas_heat_price: ["Pellet heat price", "Warmteprijs pelletkachel"], gas_hourly_cost: ["Estimated pellet stove hourly cost", "Geschatte uurkosten pelletkachel"], boiler_model: ["Pellet stove model", "Pelletkachelmodel"], boiler_enabled: ["Pellet stove included", "Pelletkachel opgenomen"], pellet_bag_price_eur: ["Pellet bag price", "Prijs per zak pellets"], pellet_energy_kwh_kg: ["Pellet energy content", "Energie-inhoud pellets"], heat_pump_temperature_offset: ["Heat pump setpoint offset", "Temperatuurcorrectie airco"], boiler_temperature_offset: ["Pellet stove setpoint offset", "Temperatuurcorrectie pelletkachel"] };
-    if (pellet && ["gas_price", "gas_energy_kwh_m3", "gas_surcharge", "max_gas_carry_hours"].includes(metric.key)) continue;
+    if (pellet && ["gas_price", "gas_energy_kwh_m3", "gas_surcharge", "max_gas_carry_hours"].includes(metric.key)) return "";
     const label = (pellet ? pelletLabels[metric.key] : null)?.[language === "nl" ? 1 : 0] || METRICS[metric.key]?.[language === "nl" ? 1 : 0] || String(metric.key || "");
         const origin = !model.valid && section === "current_inputs" ? "unavailable" : ["live", "input", "calculated", "estimated", "profile", "unavailable"].includes(metric.origin) ? metric.origin : "unavailable";
         const value = !model.valid && section === "current_inputs" ? null : metric.value;
