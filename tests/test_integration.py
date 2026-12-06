@@ -12,11 +12,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import Context, HomeAssistant
 
-from custom_components.smart_house_heating.config_flow import validate_config
-from custom_components.smart_house_heating.coordinator import HeatingCoordinator
-from custom_components.smart_house_heating.models import Forecast, WeatherPoint
-from custom_components.smart_house_heating.sensor import HeatingSensor
-from custom_components.smart_house_heating.switch import AutomaticControlSwitch
+from custom_components.smart_house_heating_nordic_fire.config_flow import validate_config
+from custom_components.smart_house_heating_nordic_fire.coordinator import HeatingCoordinator
+from custom_components.smart_house_heating_nordic_fire.models import Forecast, WeatherPoint
+from custom_components.smart_house_heating_nordic_fire.sensor import HeatingSensor
+from custom_components.smart_house_heating_nordic_fire.switch import AutomaticControlSwitch
 
 
 @pytest.fixture
@@ -86,7 +86,7 @@ async def environment(tmp_path):
         }
     )
     entry = ConfigEntry(
-        domain="smart_house_heating",
+        domain="smart_house_heating_nordic_fire",
         title="Test zone",
         data=options,
         options={},
@@ -106,7 +106,7 @@ async def environment(tmp_path):
     )
     with (
         patch(
-            "custom_components.smart_house_heating.coordinator.Store",
+            "custom_components.smart_house_heating_nordic_fire.coordinator.Store",
             side_effect=lambda *args: (
                 MagicMock(async_load=AsyncMock(return_value=None), async_save=AsyncMock())
                 if str(args[-1]).endswith(".history")
@@ -114,11 +114,11 @@ async def environment(tmp_path):
             ),
         ),
         patch(
-            "custom_components.smart_house_heating.coordinator.async_get_clientsession",
+            "custom_components.smart_house_heating_nordic_fire.coordinator.async_get_clientsession",
             return_value=MagicMock(),
         ),
         patch(
-            "custom_components.smart_house_heating.coordinator.fetch_weather",
+            "custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather",
             AsyncMock(return_value=weather),
         ),
     ):
@@ -221,7 +221,7 @@ async def test_price_gap_or_unavailability_releases_control(environment):
 async def test_cloud_failure_does_not_prevent_advisory_setup(environment):
     _, coordinator, commands, _, _ = environment
     with patch(
-        "custom_components.smart_house_heating.coordinator.fetch_weather",
+        "custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather",
         AsyncMock(side_effect=ValueError("offline")),
     ):
         await coordinator.async_refresh()
@@ -343,7 +343,7 @@ async def test_live_readiness_and_enable_refuse_all_reported_blockers_without_wr
 
 async def test_enable_checks_future_schedule_step_before_claiming_setpoints(environment):
     _, coordinator, commands, store, _ = environment
-    from custom_components.smart_house_heating.models import ScheduleWindow
+    from custom_components.smart_house_heating_nordic_fire.models import ScheduleWindow
 
     coordinator.settings = replace(
         coordinator.settings, schedule=(ScheduleWindow((6,), "08:00", "22:00", 21.3),)
@@ -439,7 +439,7 @@ async def test_started_event_catches_prices_that_arrived_before_subscriptions(en
     coordinator.forecast = empty_forecast()
     hass.states.async_set(price.entity_id, "unavailable")
     with patch(
-        "custom_components.smart_house_heating.coordinator.fetch_weather",
+        "custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather",
         AsyncMock(return_value=weather),
     ) as fetch:
         await coordinator.async_refresh()
@@ -472,7 +472,7 @@ async def test_price_entity_event_after_boot_publishes_advice_without_cloud_refe
     coordinator.forecast = empty_forecast()
     hass.states.async_set(price.entity_id, "unknown")
     with patch(
-        "custom_components.smart_house_heating.coordinator.fetch_weather",
+        "custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather",
         AsyncMock(return_value=weather),
     ) as fetch:
         await coordinator.async_refresh()
@@ -493,7 +493,7 @@ async def test_boot_network_failure_retries_after_started_and_updates_entities(e
     weather = coordinator.forecast.weather
     coordinator.forecast = empty_forecast()
     with patch(
-        "custom_components.smart_house_heating.coordinator.fetch_weather",
+        "custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather",
         AsyncMock(side_effect=[OSError("network not ready"), weather]),
     ) as fetch:
         await coordinator.async_refresh()
@@ -515,7 +515,7 @@ async def test_provider_retry_backoff_is_bounded_and_resets_after_recovery(envir
     weather = coordinator.forecast.weather
     coordinator.forecast = empty_forecast()
     with patch(
-        "custom_components.smart_house_heating.coordinator.fetch_weather",
+        "custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather",
         AsyncMock(side_effect=OSError("offline")),
     ):
         for seconds in (30, 60, 120, 240, 300, 300):
@@ -523,7 +523,7 @@ async def test_provider_retry_backoff_is_bounded_and_resets_after_recovery(envir
             assert coordinator.update_interval == timedelta(seconds=seconds)
             assert not coordinator.plan.slots
     with patch(
-        "custom_components.smart_house_heating.coordinator.fetch_weather",
+        "custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather",
         AsyncMock(return_value=weather),
     ):
         await coordinator.async_refresh()
@@ -538,7 +538,7 @@ async def test_price_recovery_does_not_hide_unresolved_provider_failure(environm
     coordinator.forecast = empty_forecast()
     hass.states.async_set(price.entity_id, "unavailable")
     with patch(
-        "custom_components.smart_house_heating.coordinator.fetch_weather",
+        "custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather",
         AsyncMock(side_effect=OSError("offline")),
     ):
         await coordinator.async_refresh()
@@ -575,7 +575,7 @@ async def test_weather_fetch_finishing_after_unload_does_not_repopulate_data(env
         await finish.wait()
         return weather
 
-    with patch("custom_components.smart_house_heating.coordinator.fetch_weather", delayed):
+    with patch("custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather", delayed):
         task = asyncio.create_task(coordinator.async_refresh())
         await entered.wait()
         await coordinator.async_close()
@@ -589,7 +589,7 @@ async def test_empty_weather_response_retries_without_renewing_cached_timestamp(
     _, coordinator, _, _, _ = environment
     cached = coordinator.forecast
     with patch(
-        "custom_components.smart_house_heating.coordinator.fetch_weather",
+        "custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather",
         AsyncMock(return_value=()),
     ):
         await coordinator.async_refresh()
@@ -604,7 +604,7 @@ async def test_direct_provider_also_recovers_after_startup_without_rearming(envi
     coordinator.forecast = empty_forecast()
     coordinator.options["price_source"] = "energyzero"
     with patch(
-        "custom_components.smart_house_heating.coordinator.async_fetch_forecast",
+        "custom_components.smart_house_heating_nordic_fire.coordinator.async_fetch_forecast",
         AsyncMock(side_effect=[OSError("network not ready"), valid]),
     ) as fetch:
         await coordinator.async_refresh()
@@ -645,7 +645,7 @@ async def test_autonomous_starts_from_off_and_manual_off_pauses(environment):
         hass.states.async_set(entity_id, "off", {**state.attributes, "temperature": None})
     coordinator.async_start()
     with patch(
-        "custom_components.smart_house_heating.coordinator.persistent_notification.async_create"
+        "custom_components.smart_house_heating_nordic_fire.coordinator.persistent_notification.async_create"
     ) as notice:
         await coordinator.async_arm(Context(user_id="operator"))
         await hass.async_block_till_done()
@@ -733,7 +733,7 @@ async def test_existing_hourly_weather_is_read_only_and_keeps_source_age(environ
     )
     coordinator.options["weather_entity_id"] = "weather.home"
     with patch(
-        "custom_components.smart_house_heating.coordinator.fetch_weather",
+        "custom_components.smart_house_heating_nordic_fire.coordinator.fetch_weather",
         AsyncMock(side_effect=AssertionError("No duplicate weather fetch")),
     ):
         await coordinator.async_refresh()

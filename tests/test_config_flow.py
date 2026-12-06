@@ -8,14 +8,14 @@ import pytest
 from homeassistant.config_entries import ConfigEntries, ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from custom_components.smart_house_heating.config_flow import (
+from custom_components.smart_house_heating_nordic_fire.config_flow import (
     UI_GROUPS,
     SmartHouseHeatingFlow,
     SmartHouseHeatingOptionsFlow,
     schema,
     validate_config,
 )
-from custom_components.smart_house_heating.const import DOMAIN
+from custom_components.smart_house_heating_nordic_fire.const import DOMAIN
 
 
 @pytest.fixture
@@ -272,7 +272,7 @@ async def test_complete_initial_flow_uses_existing_ha_prices(flow_hass):
     result = await complete_review(_flow, result)
     assert result["type"] == "create_entry"
     assert result["data"]["electricity_price_entity_id"] == "sensor.power"
-    from custom_components.smart_house_heating.input_validation import (
+    from custom_components.smart_house_heating_nordic_fire.input_validation import (
         resolve_price_options,
     )
 
@@ -600,7 +600,7 @@ async def test_autonomous_permission_screen_requires_ack_and_saves_selection(flo
 async def test_basic_forms_are_small_and_advanced_defaults_survive_round_trip(
     flow_hass,
 ):
-    from custom_components.smart_house_heating.config_flow import BASIC_FIELDS
+    from custom_components.smart_house_heating_nordic_fire.config_flow import BASIC_FIELDS
 
     flow = options_flow(
         flow_hass,
@@ -663,7 +663,7 @@ async def test_setup_reuses_mapped_temperature_and_labels_and_weather(flow_hass)
     registry = MagicMock()
     registry.async_get.return_value = None
     with patch(
-        "custom_components.smart_house_heating.ha_inputs.er.async_get",
+        "custom_components.smart_house_heating_nordic_fire.ha_inputs.er.async_get",
         return_value=registry,
     ):
         form = await flow.async_step_sources(

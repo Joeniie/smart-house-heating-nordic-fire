@@ -7,12 +7,12 @@ from unittest.mock import AsyncMock
 import pytest
 from homeassistant.core import Context, State
 
-from custom_components.smart_house_heating.coordinator import (
+from custom_components.smart_house_heating_nordic_fire.coordinator import (
     HAClimateAdapter,
     HeatingCoordinator,
     finite,
 )
-from custom_components.smart_house_heating.models import Source
+from custom_components.smart_house_heating_nordic_fire.models import Source
 
 
 def adapter_with_state(**attributes):

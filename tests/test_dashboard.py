@@ -12,20 +12,20 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.smart_house_heating.const import DEFAULTS, DOMAIN
-from custom_components.smart_house_heating.coordinator import HeatingCoordinator
-from custom_components.smart_house_heating.dashboard import (
+from custom_components.smart_house_heating_nordic_fire.const import DEFAULTS, DOMAIN
+from custom_components.smart_house_heating_nordic_fire.coordinator import HeatingCoordinator
+from custom_components.smart_house_heating_nordic_fire.dashboard import (
     build_dashboard_attributes,
     switch_moments,
 )
-from custom_components.smart_house_heating.models import (
+from custom_components.smart_house_heating_nordic_fire.models import (
     Forecast,
     PricePoint,
     Settings,
     WeatherPoint,
 )
-from custom_components.smart_house_heating.planner import Plan, PlanSlot, compute_snapshot
-from custom_components.smart_house_heating.sensor import HeatingSensor
+from custom_components.smart_house_heating_nordic_fire.planner import Plan, PlanSlot, compute_snapshot
+from custom_components.smart_house_heating_nordic_fire.sensor import HeatingSensor
 
 NOW = datetime(2026, 12, 2, 23, 30, tzinfo=UTC)
 HOUR = NOW.replace(minute=0)

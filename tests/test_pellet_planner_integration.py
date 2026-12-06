@@ -1,5 +1,5 @@
-from custom_components.smart_house_heating.models import Settings
-from custom_components.smart_house_heating.planner import compute_snapshot
+from custom_components.smart_house_heating_nordic_fire.models import Settings
+from custom_components.smart_house_heating_nordic_fire.planner import compute_snapshot
 
 
 def test_pellet_heat_cost_is_compared_without_gas_tariff():

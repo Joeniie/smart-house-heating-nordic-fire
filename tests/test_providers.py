@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from custom_components.smart_house_heating.models import Settings
-from custom_components.smart_house_heating.providers import (
+from custom_components.smart_house_heating_nordic_fire.models import Settings
+from custom_components.smart_house_heating_nordic_fire.providers import (
     ENERGYZERO_URL,
     WEATHER_URL,
     ProviderError,

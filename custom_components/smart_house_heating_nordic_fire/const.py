@@ -1,6 +1,6 @@
 """Integration constants."""
 
-DOMAIN = "smart_house_heating"
+DOMAIN = "smart_house_heating_nordic_fire"
 VERSION = "0.6.0"
 PLATFORMS = ["sensor", "switch"]
 DEFAULTS = {

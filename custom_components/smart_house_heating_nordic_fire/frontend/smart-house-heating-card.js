@@ -390,7 +390,7 @@ export class SmartHouseHeatingCard extends HTMLElement {
   _openConfiguration(attrs, text) {
     if (!this._canConfigure(attrs)) return;
     if (window.history?.pushState && window.dispatchEvent) {
-      window.history.pushState(null, "", "/config/integrations/integration/smart_house_heating");
+      window.history.pushState(null, "", "/config/integrations/integration/smart_house_heating_nordic_fire");
       window.dispatchEvent(new CustomEvent("location-changed", {detail:{replace:false}}));
       this.dispatchEvent(new CustomEvent("hass-notification", {detail:{message:text.configureFirst},bubbles:true,composed:true}));
     } else { this._error = text.configureFirst; this._render(); }

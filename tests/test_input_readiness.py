@@ -9,16 +9,16 @@ from homeassistant.components.automation import DATA_COMPONENT
 from homeassistant.components.climate import ClimateEntityFeature
 from homeassistant.core import HomeAssistant
 
-from custom_components.smart_house_heating.config_flow import SmartHouseHeatingFlow, validate_config
-from custom_components.smart_house_heating.input_validation import (
+from custom_components.smart_house_heating_nordic_fire.config_flow import SmartHouseHeatingFlow, validate_config
+from custom_components.smart_house_heating_nordic_fire.input_validation import (
     coverage,
     data_timestamp,
     entity_prices,
     inspect_electricity,
     mapping_report,
 )
-from custom_components.smart_house_heating.models import PricePoint, Settings
-from custom_components.smart_house_heating.readiness import (
+from custom_components.smart_house_heating_nordic_fire.models import PricePoint, Settings
+from custom_components.smart_house_heating_nordic_fire.readiness import (
     control_readiness,
     schedule_summary,
     weekly_schedule,
@@ -323,7 +323,7 @@ async def test_setup_stops_at_missing_forecast_and_does_not_choose_suggestion(ho
     flow = SmartHouseHeatingFlow()
     flow.hass = home
     flow._data = options()
-    with patch("custom_components.smart_house_heating.config_flow.datetime") as clock:
+    with patch("custom_components.smart_house_heating_nordic_fire.config_flow.datetime") as clock:
         clock.now.return_value = NOW
         result = await flow.async_step_prices(options())
         assert result["step_id"] == "test_mapping"
@@ -395,7 +395,7 @@ async def test_current_state_is_clipped_to_this_hour_even_with_long_explicit_val
 async def test_auto_prices_detect_fields_units_and_keep_source_freshness(
     home, names, start, end, value, unit, price
 ):
-    from custom_components.smart_house_heating.input_validation import resolve_price_options
+    from custom_components.smart_house_heating_nordic_fire.input_validation import resolve_price_options
 
     rows = [{start: r["start"], end: r["end"], value: price} for r in records()]
     attrs = {names.split(",")[0]: rows, "unit_of_measurement": unit, "fetched_at": NOW.isoformat()}
@@ -417,7 +417,7 @@ async def test_auto_prices_detect_fields_units_and_keep_source_freshness(
 
 
 async def test_auto_quarter_prices_preserve_gaps_and_reject_ambiguous_series(home):
-    from custom_components.smart_house_heating.input_validation import resolve_price_options
+    from custom_components.smart_house_heating_nordic_fire.input_validation import resolve_price_options
 
     rows = [{"startsAt": r["start"], "total": r["price"]} for r in records(count=96, minutes=15)]
     rows.pop(5)

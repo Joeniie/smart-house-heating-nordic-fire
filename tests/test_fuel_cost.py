@@ -2,7 +2,7 @@
 
 import pytest
 
-from custom_components.smart_house_heating.fuel_cost import (
+from custom_components.smart_house_heating_nordic_fire.fuel_cost import (
     PelletFuel,
     compare_heat_costs,
     heat_pump_cost_per_useful_kwh,

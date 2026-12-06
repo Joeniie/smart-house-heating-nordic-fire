@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from custom_components.smart_house_heating.models import (
+from custom_components.smart_house_heating_nordic_fire.models import (
     Forecast,
     PricePoint,
     ScheduleWindow,
@@ -14,7 +14,7 @@ from custom_components.smart_house_heating.models import (
     Source,
     WeatherPoint,
 )
-from custom_components.smart_house_heating.planner import (
+from custom_components.smart_house_heating_nordic_fire.planner import (
     build_plan,
     compute_snapshot,
     estimate_cop,

@@ -8,8 +8,8 @@ import pytest
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
 from homeassistant.core import HomeAssistant
 
-from custom_components.smart_house_heating.const import VERSION
-from custom_components.smart_house_heating.frontend_registration import (
+from custom_components.smart_house_heating_nordic_fire.const import VERSION
+from custom_components.smart_house_heating_nordic_fire.frontend_registration import (
     DATA_FRONTEND,
     FRONTEND_FILE,
     FRONTEND_PATH,
