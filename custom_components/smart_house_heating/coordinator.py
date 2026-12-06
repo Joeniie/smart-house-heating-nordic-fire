@@ -23,6 +23,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import DOMAIN
 from .controller import ClimateSnapshot, SafeController
+from .fuel_cost import PelletFuel
 from .ha_inputs import fetch_ha_weather
 from .input_validation import (
     check_unit,
@@ -32,7 +33,6 @@ from .input_validation import (
     resolve_price_options,
 )
 from .models import Forecast, PricePoint, Settings
-from .fuel_cost import PelletFuel
 from .nordic_fire import InterlockAction, evaluate_pellet_interlock
 from .planner import build_plan
 from .providers import async_fetch_forecast, fetch_energyzero, fetch_weather
