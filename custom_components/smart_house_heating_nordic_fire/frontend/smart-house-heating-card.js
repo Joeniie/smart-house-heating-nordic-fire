@@ -11,7 +11,7 @@ const TEXT = {
     cached: "Last-known advice — current inputs are unavailable. These prices and estimates are not a live recommendation; control stays blocked.",
     history: "2 hours of previous advice", noHistory: "No recorded advice", fallback: "Room reading timed out · last-known cheapest source", configureFirst: "Open Configure → Heating mode and enable Autonomous heating first.",
     adviceSetup: "Advice only. Choose Autonomous heating under Configure → Heating mode when you want the integration to manage heating.",
-    autonomousNotice: "Autonomous mode may turn mapped heaters on/off and change their targets to follow the plan. Central Gas/CV heating may affect other rooms. Manual changes pause control.",
+    autonomousNotice: "Autonomous mode may turn mapped heating sources on/off and change their target temperatures to follow the plan. Connected heating sources may affect other rooms. Manual changes pause control.",
     now: "Now",
     planning: "Planning", advanced: "Advanced metrics", eyebrow: "Heating plan",
     heading: "The smartest strategy per hour", next: "Next switch in the plan",
@@ -57,7 +57,7 @@ const TEXT = {
     cached: "Laatst bekende advies — actuele invoer ontbreekt. Deze prijzen en schattingen zijn geen actueel advies; regeling blijft geblokkeerd.",
     history: "2 uur eerder advies", noHistory: "Geen advies opgeslagen", fallback: "Kamermeting verlopen · laatst bekende voordeligste bron", configureFirst: "Open Configureren → Verwarmingsmodus en kies eerst Autonome regeling.",
     adviceSetup: "Alleen advies. Kies Autonome regeling onder Configureren → Verwarmingsmodus wanneer de integratie de verwarming mag beheren.",
-    autonomousNotice: "Autonome regeling mag gekoppelde verwarmingen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. Centrale Gas/CV heating kan andere kamers beïnvloeden. Handmatige wijzigingen pauzeren de regeling.",
+    autonomousNotice: "Autonome regeling mag gekoppelde warmtebronnen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. Gekoppelde verwarmingsbronnen kunnen andere kamers beïnvloeden. Handmatige wijzigingen pauzeren de regeling.",
     now: "Nu",
     planning: "Planning", advanced: "Geavanceerde meetwaarden", eyebrow: "Verwarmingsplanning",
     heading: "De slimste strategie per uur", next: "Volgend schakelmoment in het plan",
@@ -349,7 +349,10 @@ export class SmartHouseHeatingCard extends HTMLElement {
       if (!selected.length) continue;
       rows += `<tr class="group"><th colspan="3">${text[section]}</th></tr>`;
       rows += selected.map((metric) => {
-        const label = METRICS[metric.key]?.[language === "nl" ? 1 : 0] || String(metric.key || "");
+        const pellet = attrs.pellet_mode === true;
+    const pelletLabels = { gas_price: ["Pellet price", "Pelletprijs"], boiler_efficiency: ["Pellet stove efficiency", "Rendement pelletkachel"], gas_heat_price: ["Pellet heat price", "Warmteprijs pelletkachel"], gas_hourly_cost: ["Estimated pellet stove hourly cost", "Geschatte uurkosten pelletkachel"], boiler_model: ["Pellet stove model", "Pelletkachelmodel"], boiler_enabled: ["Pellet stove included", "Pelletkachel opgenomen"], pellet_bag_price_eur: ["Pellet bag price", "Prijs per zak pellets"], pellet_energy_kwh_kg: ["Pellet energy content", "Energie-inhoud pellets"], heat_pump_temperature_offset: ["Heat pump setpoint offset", "Temperatuurcorrectie airco"], boiler_temperature_offset: ["Pellet stove setpoint offset", "Temperatuurcorrectie pelletkachel"] };
+    if (pellet && ["gas_price", "gas_energy_kwh_m3", "gas_surcharge", "max_gas_carry_hours"].includes(metric.key)) continue;
+    const label = (pellet ? pelletLabels[metric.key] : null)?.[language === "nl" ? 1 : 0] || METRICS[metric.key]?.[language === "nl" ? 1 : 0] || String(metric.key || "");
         const origin = !model.valid && section === "current_inputs" ? "unavailable" : ["live", "input", "calculated", "estimated", "profile", "unavailable"].includes(metric.origin) ? metric.origin : "unavailable";
         const value = !model.valid && section === "current_inputs" ? null : metric.value;
         const formatted = this._formatMetric(metric.key, value, metric.unit, language, timezone, text);

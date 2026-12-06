@@ -211,6 +211,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
         self.history_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.history")
         self._test_entities = set()
         self._test_task = None
+        self._last_disarm_notification = None
 
     async def async_initialize(self):
         journal = await self.store.async_load()
@@ -491,13 +492,26 @@ class HeatingCoordinator(DataUpdateCoordinator):
             if self._closing:
                 return
             now = now or datetime.now(UTC)
+            was_armed = self.controller.armed
+            previous_reason = self.controller.reason
             await self._rebuild(now)
             if not self.controller.armed:
                 if self.controller.recovery_pending:
                     await self.controller.async_recover(now=now)
             else:
                 await self._control(now)
+            if was_armed and not self.controller.armed:
+                self._notify_control_disabled(self.controller.reason or previous_reason)
             self._publish_plan()
+
+    def _notify_control_disabled(self, reason):
+        """Explain a real autonomous-control stop once per reason transition."""
+        if not reason or reason == self._last_disarm_notification:
+            return
+        self._last_disarm_notification = reason
+        labels = {"manual_pause": "handmatig gepauzeerd", "manual_override": "een handmatige wijziging aan een thermostaat is gedetecteerd", "stale_prices": "de stroomprijsgegevens zijn verouderd", "invalid_gas_price": "de brandstofprijsgegevens zijn ongeldig", "entity_unavailable": "een gekoppelde thermostaat is niet beschikbaar", "unsafe_entity": "een thermostaat voldoet niet aan de veiligheidscontrole", "temperature_timeout_off": "de kamertemperatuurmeting is niet beschikbaar of verlopen", "temperature_fallback_blocked": "de temperatuur-noodstrategie kan niet veilig doorgaan", "invalid_temperature_limits": "de ingestelde temperatuurgrenzen zijn ongeldig", "invalid_device_targets": "een apparaatspecifieke doeltemperatuur is ongeldig", "command_not_acknowledged": "een thermostaat heeft een opdracht niet bevestigd", "control_error": "er is een fout opgetreden tijdens het aansturen", "unloaded": "de integratie wordt gestopt of herladen", "restart_recovery": "Home Assistant is herstart en de regeling blijft uit"}
+        explanation = labels.get(reason, f"reden: {reason.replace('_', ' ')}")
+        persistent_notification.async_create(self.hass, f"De autonome verwarming voor {self.options['name']} is uitgeschakeld of gepauzeerd omdat {explanation}. Controleer de regelstatus voordat je de regeling opnieuw inschakelt.", title="Smart house heating — regeling gepauzeerd", notification_id=f"{DOMAIN}_{self.entry.entry_id}_control_paused")
 
     @callback
     def _publish_plan(self):
@@ -653,6 +667,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
             indoor_temperature=inside,
             indoor_updated_at=updated,
             max_indoor_age_seconds=self.options["indoor_max_age_seconds"],
+            entity_target_temperatures={source.climate_entity_id: (slot.target_temperature if slot else self.settings.target_temperature) + (self.settings.heat_pump_temperature_offset if source.kind == "hp" else self.settings.boiler_temperature_offset) for source in self.settings.sources if source.climate_entity_id},
             allow_stale_indoor=fallback,
             ignore_dwell=fallback,
         )
@@ -692,7 +707,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
         if self.controller.armed and not was_armed:
             persistent_notification.async_create(
                 self.hass,
-                f"Autonomous heating is enabled for {self.options['name']}. Smart house heating may start/stop mapped sources and change their targets to follow the plan. Manual changes pause control. Central Gas/CV heating can affect other rooms.",
+                f"Autonomous heating is enabled for {self.options['name']}. Smart house heating may start/stop mapped heating sources and change their target temperatures to follow the plan. Manual changes pause control. Connected heating sources may affect other rooms.",
                 title="Smart house heating — autonomous control",
                 notification_id=f"{DOMAIN}_{self.entry.entry_id}_autonomous",
             )
@@ -782,7 +797,10 @@ class HeatingCoordinator(DataUpdateCoordinator):
         ]
 
     async def async_pause(self):
-        await self.controller.async_disarm()
+        was_armed = self.controller.armed
+        await self.controller.async_disarm("manual_pause")
+        if was_armed:
+            self._notify_control_disabled(self.controller.reason)
         if not self._closing:
             self._publish_plan()
 

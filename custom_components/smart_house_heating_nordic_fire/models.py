@@ -139,6 +139,8 @@ class Settings:
     schedule: tuple[ScheduleWindow, ...] = ()
     max_data_age_minutes: float = 60.0
     max_gas_carry_hours: float = 36.0
+    heat_pump_temperature_offset: float = 0.0
+    boiler_temperature_offset: float = 0.0
 
     def __post_init__(self) -> None:
         if self.heat_pump is None and self.boiler is None:
@@ -164,6 +166,8 @@ class Settings:
             ("setback_temperature", 5, 30),
             ("max_data_age_minutes", 5, 240),
             ("max_gas_carry_hours", 0, 48),
+            ("heat_pump_temperature_offset", -5, 5),
+            ("boiler_temperature_offset", -5, 5),
         ):
             _bounded(getattr(self, key), key, lower, upper)
         if (
@@ -211,6 +215,8 @@ class Settings:
             "max_temperature",
             "max_data_age_minutes",
             "max_gas_carry_hours",
+            "heat_pump_temperature_offset",
+            "boiler_temperature_offset",
         ):
             kwargs[key] = finite_number(data.get(key, getattr(defaults, key)), key)
         kwargs["timezone"] = data.get("timezone", defaults.timezone)

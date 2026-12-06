@@ -314,6 +314,7 @@ class SafeController:
         selected_entities: list[str],
         target_temperature: float,
         setback_temperature: float,
+        entity_target_temperatures: dict[str, float] | None = None,
         min_temperature: float,
         max_temperature: float,
         prices_fresh: bool,
@@ -380,6 +381,10 @@ class SafeController:
             if problems:
                 await self._disarm(problems[0]["code"], now)
                 return
+            entity_targets = entity_target_temperatures or {}
+            if not isinstance(entity_targets, dict) or any(not isinstance(key, str) or not _finite(value) for key, value in entity_targets.items()) or not set(entity_targets) <= set(mapped_entities):
+                await self._disarm("invalid_device_targets", now)
+                return
             snapshots: dict[str, ClimateSnapshot] = {}
             try:
                 for entity_id in mapped_entities:
@@ -411,9 +416,10 @@ class SafeController:
                     ):
                         await self._disarm("manual_override", now)
                         return
+                    device_target = entity_targets.get(entity_id, target_temperature)
                     problems = climate_issues(
                         snapshot,
-                        [("setback", setback_temperature), ("target", target_temperature)],
+                        [("setback", setback_temperature), ("target", device_target)],
                         min_temperature,
                         max_temperature,
                         entity_id,
@@ -443,7 +449,7 @@ class SafeController:
                 for entity_id, snapshot in snapshots.items():
                     mode = "heat" if not self.autonomous or entity_id in selection else "off"
                     target = (
-                        (target_temperature if entity_id in selection else setback_temperature)
+                        (entity_targets.get(entity_id, target_temperature) if entity_id in selection else setback_temperature)
                         if mode == "heat"
                         else None
                     )

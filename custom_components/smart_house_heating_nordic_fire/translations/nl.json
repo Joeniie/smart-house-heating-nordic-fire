@@ -50,7 +50,9 @@
           "boiler_enabled": "Pelletkachel (Nordic Fire) opnemen",
           "boiler_entity_id": "Thermostaat van de pelletkachel",
           "pellet_status_entity_id": "Statussensor van de pelletkachel",
-          "pellet_bag_price_eur": "Prijs per zak pellets (€)"
+          "pellet_bag_price_eur": "Prijs per zak pellets (€)",
+          "heat_pump_temperature_offset": "Temperatuurcorrectie airco (°C)",
+          "boiler_temperature_offset": "Temperatuurcorrectie pelletkachel (°C)"
         },
         "data_description": {
           "heat_pump_enabled": "Neem de warmtepomp (airco) op in de prijsvergelijking en planning.",
@@ -58,7 +60,9 @@
           "boiler_enabled": "Neem de Nordic Fire-pelletkachel op in de prijsvergelijking en planning.",
           "boiler_entity_id": "Selecteer climate.pelletkachel. Laat leeg voor alleen advies; voor autonome regeling is de thermostaat nodig.",
           "pellet_status_entity_id": "Selecteer sensor.pelletkachel_status. Alleen de status OFF geeft na uitschakelen toestemming om de airco te starten. STAND-BY en FINAL CLEANING zijn niet voldoende.",
-          "pellet_bag_price_eur": "Vul zelf de actuele prijs per zak in. Alleen deze prijs is instelbaar; de berekening gebruikt vaste aannames van 15 kg per zak, 4,8 kWh/kg en 90% rendement."
+          "pellet_bag_price_eur": "Vul zelf de actuele prijs per zak in. Alleen deze prijs is instelbaar; de berekening gebruikt vaste aannames van 15 kg per zak, 4,8 kWh/kg en 90% rendement.",
+          "heat_pump_temperature_offset": "Correctie op de gewenste kamertemperatuur voor deze thermostaat. 0 behoudt het bestaande gedrag.",
+          "boiler_temperature_offset": "Correctie op de gewenste kamertemperatuur voor deze thermostaat. 0 behoudt het bestaande gedrag."
         }
       },
       "schedule": {
@@ -125,7 +129,7 @@
       },
       "control": {
         "title": "Verwarmingsmodus",
-        "description": "**Kies wie de verwarming bestuurt.**\n\n**Alleen advies:** bekijk prijzen en planning.\n\n**Autonoom:** mag gekoppelde verwarmingen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. Centrale Gas/CV heating kan andere kamers beïnvloeden. Handmatige wijzigingen pauzeren de regeling.\n\nOpslaan start de regeling niet. Schakel deze daarna zelf in op het dashboard. Na herstart blijft deze uit.",
+        "description": "**Kies wie de verwarming bestuurt.**\n\n**Alleen advies:** bekijk prijzen en planning.\n\n**Autonoom:** mag gekoppelde verwarmingen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. Gekoppelde verwarmingsbronnen kunnen andere kamers beïnvloeden. Handmatige wijzigingen pauzeren de regeling.\n\nOpslaan start de regeling niet. Schakel deze daarna zelf in op het dashboard. Na herstart blijft deze uit.",
         "data": {
           "control_mode": "Verwarmingsmodus",
           "autonomous_confirmed": "Ik sta aan/uit schakelen en temperatuurwijzigingen toe",
@@ -232,11 +236,11 @@
         "description": "Pas alleen aan als uw apparaat afwijkt van de voorbeeldwaarden. Raadpleeg de apparaatdocumentatie."
       },
       "gas_profile": {
-        "title": "Gas/CV heating · apparaatprofiel",
+        "title": "Warmtebron · apparaatprofiel",
         "data": {
-          "boiler_name": "Naam van de gas-/cv-verwarming",
-          "boiler_model": "Merk en model van de gas-/cv-verwarming",
-          "boiler_efficiency": "Rendement van de gas-/cv-verwarming (fractie)",
+          "boiler_name": "Naam van de warmtebron",
+          "boiler_model": "Merk en model van de warmtebron",
+          "boiler_efficiency": "Rendement van de warmtebron (fractie)",
           "gas_energy_kwh_m3": "Energie-inhoud van gas (kWh/m³)"
         },
         "data_description": {
@@ -348,13 +352,17 @@
           "heat_pump_enabled": "Warmtepomp (airco) opnemen",
           "heat_pump_entity_id": "Warmtepomp-/aircothermostaat (optioneel voor advies)",
           "boiler_enabled": "Gas-/cv-verwarming opnemen",
-          "boiler_entity_id": "Thermostaat voor gas-/cv-verwarming (optioneel voor advies)"
+          "boiler_entity_id": "Thermostaat voor gas-/cv-verwarming (optioneel voor advies)",
+          "heat_pump_temperature_offset": "Temperatuurcorrectie airco (°C)",
+          "boiler_temperature_offset": "Temperatuurcorrectie pelletkachel (°C)"
         },
         "data_description": {
           "heat_pump_enabled": "Neem de warmtepomp (airco) op in de prijsvergelijking en planning.",
           "heat_pump_entity_id": "Kies de bestaande Airco/warmtepomp-entiteit. Uit is toegestaan; de autonome regeling kan deze starten.",
           "boiler_enabled": "Neem gas-/cv-verwarming op in de prijsvergelijking en planning.",
-          "boiler_entity_id": "Kies de bestaande thermostaat voor gas-/cv-verwarming. Laat leeg voor alleen advies. Koppel elk apparaat aan één bron en één zone."
+          "boiler_entity_id": "Kies de bestaande thermostaat voor gas-/cv-verwarming. Laat leeg voor alleen advies. Koppel elk apparaat aan één bron en één zone.",
+          "heat_pump_temperature_offset": "Correctie op de gewenste kamertemperatuur voor deze thermostaat. 0 behoudt het bestaande gedrag.",
+          "boiler_temperature_offset": "Correctie op de gewenste kamertemperatuur voor deze thermostaat. 0 behoudt het bestaande gedrag."
         }
       },
       "schedule": {
@@ -421,7 +429,7 @@
       },
       "control": {
         "title": "Verwarmingsmodus",
-        "description": "**Kies wie de verwarming bestuurt.**\n\n**Alleen advies:** bekijk prijzen en planning.\n\n**Autonoom:** mag gekoppelde verwarmingen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. Centrale Gas/CV heating kan andere kamers beïnvloeden. Handmatige wijzigingen pauzeren de regeling.\n\nOpslaan start de regeling niet. Schakel deze daarna zelf in op het dashboard. Na herstart blijft deze uit.",
+        "description": "**Kies wie de verwarming bestuurt.**\n\n**Alleen advies:** bekijk prijzen en planning.\n\n**Autonoom:** mag gekoppelde verwarmingen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. Gekoppelde verwarmingsbronnen kunnen andere kamers beïnvloeden. Handmatige wijzigingen pauzeren de regeling.\n\nOpslaan start de regeling niet. Schakel deze daarna zelf in op het dashboard. Na herstart blijft deze uit.",
         "data": {
           "control_mode": "Verwarmingsmodus",
           "autonomous_confirmed": "Ik sta aan/uit schakelen en temperatuurwijzigingen toe",
@@ -528,11 +536,11 @@
         "description": "Pas alleen aan als uw apparaat afwijkt van de voorbeeldwaarden. Raadpleeg de apparaatdocumentatie."
       },
       "gas_profile": {
-        "title": "Gas/CV heating · apparaatprofiel",
+        "title": "Warmtebron · apparaatprofiel",
         "data": {
-          "boiler_name": "Naam van de gas-/cv-verwarming",
-          "boiler_model": "Merk en model van de gas-/cv-verwarming",
-          "boiler_efficiency": "Rendement van de gas-/cv-verwarming (fractie)",
+          "boiler_name": "Naam van de warmtebron",
+          "boiler_model": "Merk en model van de warmtebron",
+          "boiler_efficiency": "Rendement van de warmtebron (fractie)",
           "gas_energy_kwh_m3": "Energie-inhoud van gas (kWh/m³)"
         },
         "data_description": {

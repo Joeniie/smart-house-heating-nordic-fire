@@ -1,7 +1,7 @@
 """Integration constants."""
 
 DOMAIN = "smart_house_heating_nordic_fire"
-VERSION = "0.2.0"
+VERSION = "0.3.0b1"
 PLATFORMS = ["sensor", "switch"]
 DEFAULTS = {
     "price_format": "custom",  # Preserve existing explicit mappings until users opt into detection.
@@ -24,4 +24,6 @@ DEFAULTS = {
     "min_dwell_seconds": 900,
     "inside_temperature": 19.5,
     "pellet_bag_price_eur": 6.50,
+    "heat_pump_temperature_offset": 0.0,
+    "boiler_temperature_offset": 0.0,
 }

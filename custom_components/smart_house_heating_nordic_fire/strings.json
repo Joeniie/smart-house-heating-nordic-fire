@@ -48,13 +48,17 @@
           "heat_pump_enabled": "Include Heat pump (Airco)",
           "heat_pump_entity_id": "Heat pump (Airco) thermostat (optional for advice)",
           "boiler_enabled": "Include Gas/CV heating",
-          "boiler_entity_id": "Gas/CV heating thermostat (optional for advice)"
+          "boiler_entity_id": "Gas/CV heating thermostat (optional for advice)",
+          "heat_pump_temperature_offset": "Heat-pump target offset (°C)",
+          "boiler_temperature_offset": "Pellet-stove target offset (°C)"
         },
         "data_description": {
           "heat_pump_enabled": "Include Heat pump (Airco) in the price comparison and plan.",
           "heat_pump_entity_id": "Choose the existing Airco/heat-pump climate entity. Off is allowed; autonomous control can start it.",
           "boiler_enabled": "Include Gas/CV heating in the price comparison and plan.",
-          "boiler_entity_id": "Select the existing Gas/CV heating thermostat. Leave blank for advice only. Map each device to one source and one zone."
+          "boiler_entity_id": "Select the existing Gas/CV heating thermostat. Leave blank for advice only. Map each device to one source and one zone.",
+          "heat_pump_temperature_offset": "Offset added to the room comfort target for this thermostat. 0 keeps existing behavior.",
+          "boiler_temperature_offset": "Offset added to the room comfort target for this thermostat. 0 keeps existing behavior."
         }
       },
       "schedule": {
@@ -121,7 +125,7 @@
       },
       "control": {
         "title": "Heating mode",
-        "description": "**Choose who controls the heating.**\n\n**Advice only:** view prices and the plan.\n\n**Autonomous:** may start/stop mapped heaters and change target temperatures to follow the plan. Central Gas/CV heating can affect other rooms. Manual changes pause control.\n\nSaving does not start control. Enable it afterwards on the dashboard. It stays off after restart.",
+        "description": "**Choose who controls the heating.**\n\n**Advice only:** view prices and the plan.\n\n**Autonomous:** may start/stop mapped heaters and change target temperatures to follow the plan. Connected heating sources may affect other rooms. Manual changes pause control.\n\nSaving does not start control. Enable it afterwards on the dashboard. It stays off after restart.",
         "data": {
           "control_mode": "Heating mode",
           "autonomous_confirmed": "I allow automatic on/off and target-temperature changes",
@@ -228,11 +232,11 @@
         "description": "Adjust these example performance values for your device using its documentation."
       },
       "gas_profile": {
-        "title": "Gas/CV heating · device profile",
+        "title": "Heating source · device profile",
         "data": {
-          "boiler_name": "Gas/CV heating name",
-          "boiler_model": "Gas/CV heating make and model",
-          "boiler_efficiency": "Gas/CV heating efficiency (fraction)",
+          "boiler_name": "Heating source name",
+          "boiler_model": "Heating source make and model",
+          "boiler_efficiency": "Heating source efficiency (fraction)",
           "gas_energy_kwh_m3": "Gas energy content (kWh/m³)"
         },
         "data_description": {
@@ -344,13 +348,17 @@
           "heat_pump_enabled": "Include Heat pump (Airco)",
           "heat_pump_entity_id": "Heat pump (Airco) thermostat (optional for advice)",
           "boiler_enabled": "Include Gas/CV heating",
-          "boiler_entity_id": "Gas/CV heating thermostat (optional for advice)"
+          "boiler_entity_id": "Gas/CV heating thermostat (optional for advice)",
+          "heat_pump_temperature_offset": "Heat-pump target offset (°C)",
+          "boiler_temperature_offset": "Pellet-stove target offset (°C)"
         },
         "data_description": {
           "heat_pump_enabled": "Include Heat pump (Airco) in the price comparison and plan.",
           "heat_pump_entity_id": "Choose the existing Airco/heat-pump climate entity. Off is allowed; autonomous control can start it.",
           "boiler_enabled": "Include Gas/CV heating in the price comparison and plan.",
-          "boiler_entity_id": "Select the existing Gas/CV heating thermostat. Leave blank for advice only. Map each device to one source and one zone."
+          "boiler_entity_id": "Select the existing Gas/CV heating thermostat. Leave blank for advice only. Map each device to one source and one zone.",
+          "heat_pump_temperature_offset": "Offset added to the room comfort target for this thermostat. 0 keeps existing behavior.",
+          "boiler_temperature_offset": "Offset added to the room comfort target for this thermostat. 0 keeps existing behavior."
         }
       },
       "schedule": {
@@ -417,7 +425,7 @@
       },
       "control": {
         "title": "Heating mode",
-        "description": "**Choose who controls the heating.**\n\n**Advice only:** view prices and the plan.\n\n**Autonomous:** may start/stop mapped heaters and change target temperatures to follow the plan. Central Gas/CV heating can affect other rooms. Manual changes pause control.\n\nSaving does not start control. Enable it afterwards on the dashboard. It stays off after restart.",
+        "description": "**Choose who controls the heating.**\n\n**Advice only:** view prices and the plan.\n\n**Autonomous:** may start/stop mapped heaters and change target temperatures to follow the plan. Connected heating sources may affect other rooms. Manual changes pause control.\n\nSaving does not start control. Enable it afterwards on the dashboard. It stays off after restart.",
         "data": {
           "control_mode": "Heating mode",
           "autonomous_confirmed": "I allow automatic on/off and target-temperature changes",
@@ -524,11 +532,11 @@
         "description": "Adjust these example performance values for your device using its documentation."
       },
       "gas_profile": {
-        "title": "Gas/CV heating · device profile",
+        "title": "Heating source · device profile",
         "data": {
-          "boiler_name": "Gas/CV heating name",
-          "boiler_model": "Gas/CV heating make and model",
-          "boiler_efficiency": "Gas/CV heating efficiency (fraction)",
+          "boiler_name": "Heating source name",
+          "boiler_model": "Heating source make and model",
+          "boiler_efficiency": "Heating source efficiency (fraction)",
           "gas_energy_kwh_m3": "Gas energy content (kWh/m³)"
         },
         "data_description": {

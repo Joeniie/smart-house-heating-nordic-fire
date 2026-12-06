@@ -221,13 +221,9 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
         "live",
         detail="all_in_electricity",
     )
-    metric(
-        "gas_price",
-        value("gas_price"),
-        "EUR/m³",
-        "estimated" if current and current.gas_estimated else "live",
-        detail="gas_tariff_carried" if current and current.gas_estimated else "all_in_gas",
-    )
+    pellet_mode = bool(options.get("pellet_status_entity_id") and settings.boiler)
+    if not pellet_mode:
+        metric("gas_price", value("gas_price"), "EUR/m³", "estimated" if current and current.gas_estimated else "live", detail="gas_tariff_carried" if current and current.gas_estimated else "all_in_gas")
     metric(
         "outside_temperature",
         value("outside_temperature"),
@@ -276,6 +272,8 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
         ("heat_pump_model", profiles["hp"]["model"], None),
         ("heat_pump_capacity_kw", profiles["hp"]["capacity_kw"], "kW"),
         ("cop_correction", profiles["hp"]["cop_correction"], "%"),
+        ("heat_pump_temperature_offset", settings.heat_pump_temperature_offset, "°C"),
+        ("boiler_temperature_offset", settings.boiler_temperature_offset, "°C"),
         ("boiler_enabled", profiles["gas"]["enabled"], None),
         ("boiler_model", profiles["gas"]["model"], None),
         (
@@ -285,9 +283,13 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
             else None,
             "%",
         ),
-        ("gas_energy_kwh_m3", settings.gas_energy_kwh_m3, "kWh/m³"),
     ):
         metric(key, metric_value, unit, "profile", profile_section)
+    if pellet_mode:
+        metric("pellet_bag_price_eur", options.get("pellet_bag_price_eur", 6.5), "EUR/15 kg", "profile", profile_section)
+        metric("pellet_energy_kwh_kg", 4.8, "kWh/kg", "profile", profile_section)
+    else:
+        metric("gas_energy_kwh_m3", settings.gas_energy_kwh_m3, "kWh/m³", "profile", profile_section)
     metric(
         "heat_loss_w_m2",
         settings.heat_loss_w_m2,
@@ -309,16 +311,17 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
     )
     for key, metric_value, unit in (
         ("electricity_surcharge", settings.electricity_surcharge, "EUR/kWh"),
-        ("gas_surcharge", settings.gas_surcharge, "EUR/m³"),
         ("min_temperature", settings.min_temperature, "°C"),
         ("max_temperature", settings.max_temperature, "°C"),
         ("setback_temperature", settings.setback_temperature, "°C"),
         ("max_data_age_minutes", settings.max_data_age_minutes, "min"),
-        ("max_gas_carry_hours", settings.max_gas_carry_hours, "h"),
         ("indoor_max_age_seconds", options["indoor_max_age_seconds"], "s"),
         ("min_dwell_seconds", options["min_dwell_seconds"], "s"),
     ):
         metric(key, metric_value, unit, "input", "assumptions")
+    if not pellet_mode:
+        metric("gas_surcharge", settings.gas_surcharge, "EUR/m³", "input", "assumptions")
+        metric("max_gas_carry_hours", settings.max_gas_carry_hours, "h", "input", "assumptions")
     metric(
         "prices_updated_at",
         _known_timestamp(forecast.prices_fetched_at),
@@ -360,6 +363,7 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
             "price_source": options["price_source"],
             "source_names": {source.kind: source.name for source in settings.sources},
             "source_profiles": profiles,
+            "pellet_mode": pellet_mode,
             "current_inputs": {
                 "inside_temperature": inside,
                 "inside_origin": inside_origin,

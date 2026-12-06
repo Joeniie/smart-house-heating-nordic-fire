@@ -236,6 +236,8 @@ def schema(section: str, values: dict[str, Any]) -> vol.Schema:
         add("boiler_entity_id", entity("climate"), True)
         add("pellet_status_entity_id", entity("sensor"), True)
         add("pellet_bag_price_eur", number(1, 100, 0.01))
+        add("heat_pump_temperature_offset", number(-5, 5, 0.1))
+        add("boiler_temperature_offset", number(-5, 5, 0.1))
         add("boiler_efficiency", number(0.1, 1.0, 0.01))
         add("gas_energy_kwh_m3", number(1, 20, 0.01))
         add("min_dwell_seconds", number(60, 7200, 1))
@@ -258,6 +260,8 @@ BASIC_FIELDS = {
         "boiler_entity_id",
         "pellet_status_entity_id",
         "pellet_bag_price_eur",
+        "heat_pump_temperature_offset",
+        "boiler_temperature_offset",
     ),
     "room": (
         "indoor_temperature_entity_id",
