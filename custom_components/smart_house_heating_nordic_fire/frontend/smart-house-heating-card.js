@@ -289,6 +289,18 @@ export class SmartHouseHeatingCard extends HTMLElement {
     const timezone = attributes.timezone || this._hass?.config?.time_zone || "UTC";
     const scroll = this.shadowRoot.querySelector(".timeline-scroll")?.scrollLeft || 0;
     const focus = this.shadowRoot.activeElement?.dataset?.focus;
+    // Replacing shadowRoot.innerHTML resets the browser's vertical scroll anchoring.
+    // Keep every scrollable Home Assistant ancestor (view, panel and document),
+    // not only the card's horizontal timeline, and restore after the new layout.
+    const scrollPositions = [];
+    let ancestor = this;
+    while (ancestor) {
+      if (typeof ancestor.scrollTop === "number" && typeof ancestor.scrollLeft === "number") {
+        scrollPositions.push({ element: ancestor, top: ancestor.scrollTop, left: ancestor.scrollLeft });
+      }
+      ancestor = ancestor.parentElement || ancestor.getRootNode?.().host || null;
+    }
+    const pageX = window.scrollX, pageY = window.scrollY;
     const title = this._config.title || "Smart house heating", zone = attributes.zone_name || "";
     let controls = "";
     if (this._config.show_control) {
@@ -297,7 +309,20 @@ export class SmartHouseHeatingCard extends HTMLElement {
       controls = `<button class="control-button ${control.armed ? "pause" : ""}" data-action="control" data-focus="control" ${this._busy || (this._needsSetup(attributes) ? !this._canConfigure(attributes) : !available || (!control.armed && (!model.valid || !controlReady(attributes)))) ? "disabled" : ""}>${escapeHTML(control.armed ? text.controlOff : text.controlOn)}</button>`;
     }
     this.shadowRoot.innerHTML = `<style>${STYLES}</style><ha-card><div class="wrap"><header class="header"><div><h1 class="title">${escapeHTML(title)}</h1>${zone ? `<p class="zone">${escapeHTML(zone)}</p>` : ""}</div></header><div class="status-row"><span class="status ${control.armed ? "armed" : ""}">${escapeHTML(control.label)}</span>${controls}</div>${this._readiness(attributes, text)}<nav class="tabs" role="tablist" aria-label="${escapeHTML(title)}"><button class="tab" id="planning-tab" role="tab" aria-selected="${this._tab === "planning"}" aria-controls="content" data-tab="planning" data-focus="planning-tab">${text.planning}</button><button class="tab" id="advanced-tab" role="tab" aria-selected="${this._tab === "advanced"}" aria-controls="content" data-tab="advanced" data-focus="advanced-tab">${text.advanced}</button><button class="tab" id="costs-tab" role="tab" aria-selected="${this._tab === "costs"}" aria-controls="content" data-tab="costs" data-focus="costs-tab">${language === "nl" ? "Verwarmingskosten" : "Heating costs"}</button></nav><section id="content" role="tabpanel" aria-labelledby="${this._tab}-tab">${this._tab === "advanced" ? this._advanced(display, text, language, timezone) : this._tab === "costs" ? this._costOverview(attributes, language, timezone) : this._planning(display, text, language, timezone, now)}</section>${this._error ? `<p class="error" role="alert">${escapeHTML(this._error)}</p>` : ""}${this._config.show_control && this._config.control_entity && !this._controlId() ? `<p class="error">${text.controlMismatch}</p>` : ""}</div></ha-card>`;
-    const viewport = this.shadowRoot.querySelector(".timeline-scroll"); if (viewport) viewport.scrollLeft = scroll;
+    const restoreScroll = () => {
+      for (const position of scrollPositions) {
+        if (!position.element.isConnected) continue;
+        position.element.scrollTop = position.top;
+        position.element.scrollLeft = position.left;
+      }
+      window.scrollTo(pageX, pageY);
+      const timeline = this.shadowRoot.querySelector(".timeline-scroll");
+      if (timeline) timeline.scrollLeft = scroll;
+    };
+    restoreScroll();
+    // Home Assistant/mobile browsers may recalculate the view after custom-card
+    // layout. Restore once more on the next frame to avoid the jump to page top.
+    window.requestAnimationFrame(restoreScroll);
     if (focus) this.shadowRoot.querySelector(`[data-focus="${focus}"]`)?.focus({ preventScroll: true });
   }
   _readiness(attributes, text) {
