@@ -512,7 +512,6 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 self._notify_control_disabled(self.controller.reason or previous_reason)
             self._publish_plan()
 
-
     async def _record_daily_cost(self, now):
         """Accrue a modelled estimate while autonomous control is armed.
 
