@@ -42,7 +42,9 @@ class PelletFuel:
         if self.energy_kwh_per_kg <= 0:
             raise ValueError("Pellet energy content must be greater than zero")
         if not 0 < self.efficiency <= 1:
-            raise ValueError("Pellet stove efficiency must be above zero and at most one")
+            raise ValueError(
+                "Pellet stove efficiency must be above zero and at most one"
+            )
 
     @property
     def useful_heat_kwh_per_bag(self) -> float:
@@ -81,7 +83,5 @@ def compare_heat_costs(
     cop: float,
 ) -> str:
     """Return the cheapest heat source; ties prefer pellets for stable operation."""
-    heat_pump_cost = heat_pump_cost_per_useful_kwh(
-        electricity_price_eur_per_kwh, cop
-    )
+    heat_pump_cost = heat_pump_cost_per_useful_kwh(electricity_price_eur_per_kwh, cop)
     return "pellet" if pellet.cost_per_useful_kwh <= heat_pump_cost else "heat_pump"

@@ -7,7 +7,16 @@ from custom_components.smart_house_heating.nordic_fire import (
 
 def test_only_literal_off_allows_pellet_start():
     assert classify_status("OFF").safe_to_start
-    for value in ("CHECK UP", "LOAD PELLET", "FLAME LIGHT", "WORK", "STAND-BY", "FINAL CLEANING", None, "unavailable"):
+    for value in (
+        "CHECK UP",
+        "LOAD PELLET",
+        "FLAME LIGHT",
+        "WORK",
+        "STAND-BY",
+        "FINAL CLEANING",
+        None,
+        "unavailable",
+    ):
         assert not classify_status(value).safe_to_start
 
 

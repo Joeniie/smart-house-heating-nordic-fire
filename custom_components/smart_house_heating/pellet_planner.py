@@ -5,6 +5,7 @@ comparison for a pellet stove without pretending pellet prices are gas tariffs.
 It is intentionally side-effect free; appliance switching belongs to the
 controller and must pass through the pellet interlock.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -37,8 +38,6 @@ def compute_pellet_plan(
     if electricity_price_eur_per_kwh is None or cop is None:
         return PelletPlan(pellet_cost, None, "pellet")
 
-    hp_cost = heat_pump_cost_per_useful_kwh(
-        electricity_price_eur_per_kwh, cop
-    )
+    hp_cost = heat_pump_cost_per_useful_kwh(electricity_price_eur_per_kwh, cop)
     selected = "pellet" if pellet_cost <= hp_cost else "heat_pump"
     return PelletPlan(pellet_cost, hp_cost, selected)

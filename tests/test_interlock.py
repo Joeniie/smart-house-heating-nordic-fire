@@ -8,7 +8,18 @@ from custom_components.smart_house_heating.nordic_fire import (
 )
 
 
-@pytest.mark.parametrize("status", ["CHECK UP", "LOAD PELLET", "FLAME LIGHT", "STAND-BY", "FINAL CLEANING", None, "unavailable"])
+@pytest.mark.parametrize(
+    "status",
+    [
+        "CHECK UP",
+        "LOAD PELLET",
+        "FLAME LIGHT",
+        "STAND-BY",
+        "FINAL CLEANING",
+        None,
+        "unavailable",
+    ],
+)
 def test_other_source_waits_until_explicit_off_when_pellet_not_selected(status):
     decision = evaluate_pellet_interlock(
         pellet_status=status,
@@ -40,7 +51,18 @@ def test_switching_away_requests_stop_and_holds_alternate_source():
     assert decision.allow_alternate_start is False
 
 
-@pytest.mark.parametrize("status", ["CHECK UP", "LOAD PELLET", "FLAME LIGHT", "STAND-BY", "FINAL CLEANING", None, "unavailable"])
+@pytest.mark.parametrize(
+    "status",
+    [
+        "CHECK UP",
+        "LOAD PELLET",
+        "FLAME LIGHT",
+        "STAND-BY",
+        "FINAL CLEANING",
+        None,
+        "unavailable",
+    ],
+)
 def test_pellet_start_is_blocked_unless_status_is_off(status):
     decision = evaluate_pellet_interlock(
         pellet_status=status,
