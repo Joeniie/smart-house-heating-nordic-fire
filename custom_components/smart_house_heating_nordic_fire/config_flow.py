@@ -343,10 +343,15 @@ def ui_schema(name, values):
             for key, value in fields.items()
             if key.schema == field
             and not (
-                field in ("gas_price_entity_id", "gas_energy_kwh_m3", "gas_surcharge", "max_gas_carry_hours")
+                field
+                in (
+                    "gas_price_entity_id",
+                    "gas_energy_kwh_m3",
+                    "gas_surcharge",
+                    "max_gas_carry_hours",
+                )
                 and (
-                    not values.get("boiler_enabled", True)
-                    or values.get("pellet_status_entity_id")
+                    not values.get("boiler_enabled", True) or values.get("pellet_status_entity_id")
                 )
             )
         }
