@@ -733,15 +733,15 @@ def test_acknowledgement_timeout_records_exact_entity_command_and_observed_state
 def test_daily_write_guard_persists_across_restart_and_reserves_off_commands():
     async def scenario():
         adapter = FakeAdapter()
-        controller = SafeController(adapter, daily_write_limits={"climate.boiler": 2})
+        controller = SafeController(adapter, daily_write_limits={"climate.heat_pump": 2})
         await controller.async_arm()
         await controller.async_cycle(**cycle_values())
-        assert controller.daily_write_status["climate.boiler"]["count"] == 1
-        await controller._send_device_command("climate.boiler", "heat", 21.0, NOW)
-        assert controller.daily_write_status["climate.boiler"]["count"] == 2
-        assert controller.daily_write_status["climate.boiler"]["remaining_normal"] == 0
+        assert controller.daily_write_status["climate.heat_pump"]["count"] == 1
+        await controller._send_device_command("climate.heat_pump", "heat", 21.0, NOW)
+        assert controller.daily_write_status["climate.heat_pump"]["count"] == 2
+        assert controller.daily_write_status["climate.heat_pump"]["remaining_normal"] == 0
         try:
-            await controller._send_device_command("climate.boiler", "heat", 22.0, NOW)
+            await controller._send_device_command("climate.heat_pump", "heat", 22.0, NOW)
         except RuntimeError as err:
             assert "2/2 commands" in str(err)
         else:
@@ -751,15 +751,15 @@ def test_daily_write_guard_persists_across_restart_and_reserves_off_commands():
         restarted = SafeController(
             adapter,
             journal=controller.journal,
-            daily_write_limits={"climate.boiler": 2},
+            daily_write_limits={"climate.heat_pump": 2},
         )
-        assert restarted.daily_write_status["climate.boiler"]["count"] == 2
+        assert restarted.daily_write_status["climate.heat_pump"]["count"] == 2
         # Four writes are reserved for OFF/recovery operations, then hard-stop.
         for _ in range(4):
-            await restarted._send_device_command("climate.boiler", "off", None, NOW)
-        assert restarted.daily_write_status["climate.boiler"]["count"] == 6
+            await restarted._send_device_command("climate.heat_pump", "off", None, NOW)
+        assert restarted.daily_write_status["climate.heat_pump"]["count"] == 6
         try:
-            await restarted._send_device_command("climate.boiler", "off", None, NOW)
+            await restarted._send_device_command("climate.heat_pump", "off", None, NOW)
         except RuntimeError as err:
             assert "6/6 commands" in str(err)
         else:
