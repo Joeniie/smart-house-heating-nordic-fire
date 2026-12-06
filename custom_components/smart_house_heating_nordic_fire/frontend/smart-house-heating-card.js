@@ -381,7 +381,7 @@ export class SmartHouseHeatingCard extends HTMLElement {
     const byDate=new Map(records.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r?.date||"")&&finite(r?.total_eur)).map(r=>[r.date,r]));
     const parts=new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()).split("-").map(Number);
     const today=new Date(Date.UTC(parts[0],parts[1]-1,parts[2])); const days=[];
-    for(let i=29;i>=0;i--){const d=new Date(today);d.setUTCDate(d.getUTCDate()-i);const key=d.toISOString().slice(0,10);const record=byDate.get(key);const label=new Intl.DateTimeFormat(nl?"nl-NL":"en-GB",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(d);days.push({key,label,record});}
+    for(let i=0;i<30;i++){const d=new Date(today);d.setUTCDate(d.getUTCDate()-i);const key=d.toISOString().slice(0,10);const record=byDate.get(key);const label=new Intl.DateTimeFormat(nl?"nl-NL":"en-GB",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(d);days.push({key,label,record});}
     const vals=days.map(d=>d.record?.total_eur).filter(finite),max=Math.max(.01,...vals),sum=vals.reduce((a,b)=>a+b,0),has=days.some(d=>d.record),pellet=attrs.pellet_mode===true;
     const sourceTotals=[{key:"hp",label:t.hp},{key:"gas",label:pellet?t.pellet:t.gas}].map(x=>({...x,value:days.reduce((a,d)=>a+(finite(d.record?.sources?.[x.key])?d.record.sources[x.key]:0),0)}));
     const summary=`<div class="cost-summary"><div><span>${nl?"Totaal laatste 30 dagen":"Total last 30 days"}</span><strong>${money(sum,language)}</strong></div>${sourceTotals.map(x=>`<div><span>${escapeHTML(x.label)} · ${nl?"30 dagen":"30 days"}</span><strong>${money(x.value,language)}</strong></div>`).join("")}</div>`;
