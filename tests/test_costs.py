@@ -26,15 +26,11 @@ async def test_hybrid_cost_is_split_by_source_without_double_counting():
         _cost_last_at=start,
         controller=SimpleNamespace(armed=True),
         plan=SimpleNamespace(slots=(slot,)),
-        settings=SimpleNamespace(
-            timezone="UTC", heat_pump=SimpleNamespace(capacity_kw=3.0)
-        ),
+        settings=SimpleNamespace(timezone="UTC", heat_pump=SimpleNamespace(capacity_kw=3.0)),
         cost_history=[],
         cost_store=SimpleNamespace(async_save=AsyncMock()),
     )
-    await HeatingCoordinator._record_daily_cost(
-        coordinator, start + timedelta(seconds=60)
-    )
+    await HeatingCoordinator._record_daily_cost(coordinator, start + timedelta(seconds=60))
     record = coordinator.cost_history[0]
     assert record["sources"]["hp"] == pytest.approx(0.005)
     assert record["sources"]["gas"] == pytest.approx(0.00667, abs=1e-5)
@@ -60,8 +56,6 @@ async def test_single_source_cost_is_prorated_for_elapsed_minute():
         cost_history=[],
         cost_store=SimpleNamespace(async_save=AsyncMock()),
     )
-    await HeatingCoordinator._record_daily_cost(
-        coordinator, start + timedelta(seconds=60)
-    )
+    await HeatingCoordinator._record_daily_cost(coordinator, start + timedelta(seconds=60))
     assert coordinator.cost_history[0]["sources"]["gas"] == pytest.approx(0.005)
     assert coordinator.cost_history[0]["total_eur"] == pytest.approx(0.005)
