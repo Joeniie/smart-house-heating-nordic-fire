@@ -528,11 +528,21 @@ class HeatingCoordinator(DataUpdateCoordinator):
         slot = next((item for item in self.plan.slots if item.start <= now < item.end), None)
         if slot is None:
             return
+        # Split hybrid heat demand by the actual modelled contribution of each
+        # source. hp_hourly_cost/gas_hourly_cost are whole-slot alternatives,
+        # not additive components, so summing both would double-count heat.
         costs = {}
-        if slot.strategy in ("hp", "hybrid") and slot.hp_hourly_cost is not None:
+        if slot.strategy == "hp" and slot.hp_hourly_cost is not None:
             costs["hp"] = max(0.0, float(slot.hp_hourly_cost))
-        if slot.strategy in ("gas", "hybrid") and slot.gas_hourly_cost is not None:
+        elif slot.strategy == "gas" and slot.gas_hourly_cost is not None:
             costs["gas"] = max(0.0, float(slot.gas_hourly_cost))
+        elif slot.strategy == "hybrid":
+            hp_kw = min(float(slot.heat_demand_kw), float(self.settings.heat_pump.capacity_kw))
+            gas_kw = max(0.0, float(slot.heat_demand_kw) - hp_kw)
+            if hp_kw and slot.hp_heat_price is not None:
+                costs["hp"] = hp_kw * max(0.0, float(slot.hp_heat_price))
+            if gas_kw and slot.gas_heat_price is not None:
+                costs["gas"] = gas_kw * max(0.0, float(slot.gas_heat_price))
         if not costs:
             return
         local_now = now.astimezone(ZoneInfo(self.settings.timezone))
