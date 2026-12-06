@@ -230,6 +230,13 @@ class HeatingCoordinator(DataUpdateCoordinator):
             journal=journal,
             min_dwell_seconds=self.options["min_dwell_seconds"],
             autonomous=True,
+            daily_write_limits=(
+                {self.settings.boiler.climate_entity_id: 8}
+                if self.settings.boiler
+                and self.settings.boiler.climate_entity_id
+                and self.options.get("pellet_status_entity_id")
+                else {}
+            ),
         )
         await self.controller.async_recover()
         # Failed initial data retrieval still exposes a clear advisory status.
@@ -584,6 +591,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
             "invalid_temperature_limits": "de ingestelde temperatuurgrenzen zijn ongeldig",
             "invalid_device_targets": "een apparaatspecifieke doeltemperatuur is ongeldig",
             "command_not_acknowledged": "een thermostaat heeft een opdracht niet bevestigd",
+            "control_error": "een aanstuuropdracht is door de lokale dagelijkse schrijfbeveiliging geblokkeerd of er trad een andere aanstuurfout op",
             "control_error": "er is een fout opgetreden tijdens het aansturen",
             "unloaded": "de integratie wordt gestopt of herladen",
             "restart_recovery": "Home Assistant is herstart en de regeling blijft uit",

@@ -420,6 +420,7 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
                 "recovery_pending": not controller.armed and controller.recovery_pending,
                 "last_failure": getattr(controller, "last_failure", None),
                 "last_error": getattr(controller, "last_error", None),
+                "daily_write_guard": getattr(controller, "daily_write_status", {}),
                 "config_entry_id": coordinator.entry.entry_id,
                 "temperature_timeout_action": options.get("temperature_timeout_action", "turn_off"),
             },

@@ -728,3 +728,42 @@ def test_acknowledgement_timeout_records_exact_entity_command_and_observed_state
         assert failure["acknowledgement_timeout_seconds"] == 30
 
     run(scenario)
+
+
+def test_daily_write_guard_persists_across_restart_and_reserves_off_commands():
+    async def scenario():
+        adapter = FakeAdapter()
+        controller = SafeController(
+            adapter, autonomous=True, daily_write_limits={"climate.boiler": 2}
+        )
+        await controller._send_device_command("climate.boiler", "heat", 20.0, NOW)
+        await controller._send_device_command("climate.boiler", "heat", 21.0, NOW)
+        assert controller.daily_write_status["climate.boiler"]["count"] == 2
+        assert controller.daily_write_status["climate.boiler"]["remaining_normal"] == 0
+        try:
+            await controller._send_device_command("climate.boiler", "heat", 22.0, NOW)
+        except RuntimeError as err:
+            assert "2/2 commands" in str(err)
+        else:
+            raise AssertionError("normal daily write limit was not enforced")
+
+        # A restart restores the daily count from the durable ownership journal.
+        restarted = SafeController(
+            adapter,
+            journal=controller.journal,
+            autonomous=True,
+            daily_write_limits={"climate.boiler": 2},
+        )
+        assert restarted.daily_write_status["climate.boiler"]["count"] == 2
+        # Four writes are reserved for OFF/recovery operations, then hard-stop.
+        for _ in range(4):
+            await restarted._send_device_command("climate.boiler", "off", None, NOW)
+        assert restarted.daily_write_status["climate.boiler"]["count"] == 6
+        try:
+            await restarted._send_device_command("climate.boiler", "off", None, NOW)
+        except RuntimeError as err:
+            assert "6/6 commands" in str(err)
+        else:
+            raise AssertionError("emergency OFF reserve was not enforced")
+
+    run(scenario)
