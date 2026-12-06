@@ -73,8 +73,6 @@ def can_start(value: str | None) -> bool:
     """Return True only for an explicit OFF reading; never infer from time."""
     return classify_status(value).safe_to_start
 
-
-
 class InterlockAction(StrEnum):
     """Decision for a source-switching control cycle."""
 
