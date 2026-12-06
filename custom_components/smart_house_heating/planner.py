@@ -86,11 +86,7 @@ def compute_snapshot(
         else None
     )
     steady_demand = (
-        settings.room_area_m2
-        * settings.heat_loss_w_m2
-        * max(0, target - outside)
-        / 20
-        / 1000
+        settings.room_area_m2 * settings.heat_loss_w_m2 * max(0, target - outside) / 20 / 1000
     )
     warmup_demand = max(0, target - inside) * 0.55
     demand = min(7.5, max(0.3, steady_demand + warmup_demand))
@@ -101,8 +97,7 @@ def compute_snapshot(
             demand * hp_price
             if gas_price is None
             else (
-                min(hp.capacity_kw, demand) * hp_price
-                + max(0, demand - hp.capacity_kw) * gas_price
+                min(hp.capacity_kw, demand) * hp_price + max(0, demand - hp.capacity_kw) * gas_price
             )
         )
     gas_hourly = demand * gas_price if gas_price is not None else None
@@ -114,9 +109,7 @@ def compute_snapshot(
         strategy = "hybrid" if limited else "hp"
     else:
         strategy = "gas"
-    return Snapshot(
-        strategy, cop, hp_price, gas_price, demand, hp_hourly, gas_hourly, limited
-    )
+    return Snapshot(strategy, cop, hp_price, gas_price, demand, hp_hourly, gas_hourly, limited)
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,9 +207,7 @@ def build_plan(
         gas, gas_estimated = (
             (None, False)
             if pellet_cost_per_useful_kwh is not None
-            else _gas_at(
-                forecast.gas, slot_start, slot_end, settings.max_gas_carry_hours
-            )
+            else _gas_at(forecast.gas, slot_start, slot_end, settings.max_gas_carry_hours)
         )
         outside = interval_average(forecast.weather, slot_start, slot_end)
         if settings.heat_pump and electricity is None:
@@ -229,9 +220,7 @@ def build_plan(
             status = "missing_weather"
             break
         electricity = (
-            electricity + settings.electricity_surcharge
-            if electricity is not None
-            else None
+            electricity + settings.electricity_surcharge if electricity is not None else None
         )
         gas = gas + settings.gas_surcharge if gas is not None else None
         target = temperature_at(settings, now if index == 0 else slot_start)

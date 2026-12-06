@@ -103,17 +103,12 @@ def validate_config(data: dict[str, Any]) -> dict[str, Any]:
     ):
         value = normalized[key]
         if not isinstance(value, str) or (
-            key in ("electricity_start_key", "electricity_value_key")
-            and not value.strip()
+            key in ("electricity_start_key", "electricity_value_key") and not value.strip()
         ):
-            raise ValueError(
-                "Price mapping fields must be strings with a start and value key"
-            )
+            raise ValueError("Price mapping fields must be strings with a start and value key")
     names = normalized["electricity_price_attributes"]
     if names and not any(name.strip() for name in names.split(",")):
-        raise ValueError(
-            "Select forecast attributes or leave the field empty for current prices"
-        )
+        raise ValueError("Select forecast attributes or leave the field empty for current prices")
     for key, low, high in (
         ("indoor_max_age_seconds", 30, 14400),
         ("min_dwell_seconds", 60, 7200),
@@ -143,10 +138,7 @@ def validate_config(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def _is_sensor(entity_id: Any) -> bool:
-    return (
-        isinstance(entity_id, str)
-        and re.fullmatch(r"sensor\.[a-z0-9_]+", entity_id) is not None
-    )
+    return isinstance(entity_id, str) and re.fullmatch(r"sensor\.[a-z0-9_]+", entity_id) is not None
 
 
 def schema(section: str, values: dict[str, Any]) -> vol.Schema:
@@ -346,10 +338,7 @@ def ui_schema(name, values):
             for field in wanted
             for key, value in fields.items()
             if key.schema == field
-            and not (
-                field == "gas_price_entity_id"
-                and not values.get("boiler_enabled", True)
-            )
+            and not (field == "gas_price_entity_id" and not values.get("boiler_enabled", True))
         }
     )
 
@@ -371,10 +360,7 @@ def suggested_values(hass, section, data):
         steps = [state.attributes.get("target_temp_step") for state in states if state]
         if steps and all(step in (0.1, 0.5, 1.0) for step in steps):
             values["_temperature_step"] = max(steps)
-    elif (
-        section == "prices"
-        and values.get("price_source", "home_assistant") == "home_assistant"
-    ):
+    elif section == "prices" and values.get("price_source", "home_assistant") == "home_assistant":
         if not values.get("electricity_price_entity_id"):
             candidates = []
             for state in hass.states.async_all("sensor"):
@@ -427,9 +413,7 @@ class MappingReadinessFlowMixin:
     """Display live, read-only checks before saving, without selecting suggestions."""
 
     async def async_step_test_mapping(self, user_input=None):
-        data = getattr(self, "_review_data", None) or validate_config(
-            self._schedule_context()
-        )
+        data = getattr(self, "_review_data", None) or validate_config(self._schedule_context())
         now = datetime.now(UTC)
         report = mapping_report(self.hass, data, now)
         if user_input is not None:
@@ -452,9 +436,7 @@ class MappingReadinessFlowMixin:
         lines = []
         if report["ok"]:
             found = report.get("coverage", {})
-            lines.append(
-                f"**Prices recognised · {found.get('hours', 0)} hours available.**"
-            )
+            lines.append(f"**Prices recognised · {found.get('hours', 0)} hours available.**")
             if report.get("unit"):
                 lines.append(
                     f"Current electricity: {report.get('value')} {report['unit']}. Units checked automatically."
@@ -524,17 +506,14 @@ class MappingReadinessFlowMixin:
             self._pending.update(data)
 
     async def async_step_control_readiness(self, user_input=None):
-        data = getattr(self, "_review_data", None) or validate_config(
-            self._schedule_context()
-        )
+        data = getattr(self, "_review_data", None) or validate_config(self._schedule_context())
         now = datetime.now(UTC)
         report = mapping_report(self.hass, data, now)
         ready = control_readiness(
             self.hass,
             data,
             now=now,
-            prices_fresh=report["ok"]
-            and report.get("coverage", {}).get("hours", 0) > 0,
+            prices_fresh=report["ok"] and report.get("coverage", {}).get("hours", 0) > 0,
         )
         if getattr(self, "_read_only_check", False):
             runtime = getattr(self.config_entry, "runtime_data", None)
@@ -555,9 +534,7 @@ class MappingReadinessFlowMixin:
                 or ready["ready"]
                 or user_input.get("save_advisory") is True
             ):
-                return self.async_create_entry(
-                    title=self._schedule_entry_title(data), data=data
-                )
+                return self.async_create_entry(title=self._schedule_entry_title(data), data=data)
         advice = data.get("control_mode", "advice") == "advice"
         results = [
             "**Advice only — heating control is off.** You can save and view the plan."
@@ -579,8 +556,7 @@ class MappingReadinessFlowMixin:
         visible_warnings = [
             w
             for w in ready["warnings"]
-            if not w.startswith(("Automation inspection",))
-            and "temperature step" not in w
+            if not w.startswith(("Automation inspection",)) and "temperature step" not in w
         ]
         if visible_warnings:
             results += [
@@ -599,11 +575,7 @@ class MappingReadinessFlowMixin:
                 )
             ),
         }
-        if (
-            not advice
-            and not ready["ready"]
-            and not getattr(self, "_read_only_check", False)
-        ):
+        if not advice and not ready["ready"] and not getattr(self, "_read_only_check", False):
             fields[vol.Optional("save_advisory", default=False)] = bool
         return self.async_show_form(
             step_id="control_readiness",
@@ -621,9 +593,7 @@ class MappingReadinessFlowMixin:
         errors = {}
         if runtime is None:
             return (
-                self.async_show_form(
-                    step_id="test_unavailable", data_schema=vol.Schema({})
-                )
+                self.async_show_form(step_id="test_unavailable", data_schema=vol.Schema({}))
                 if user_input is None
                 else await self.async_step_control_readiness()
             )
@@ -637,14 +607,10 @@ class MappingReadinessFlowMixin:
             ):
                 errors["base"] = "test_pause_first"
             else:
-                self._test_return_ready = (
-                    getattr(self, "_review_data", None) is not None
-                )
+                self._test_return_ready = getattr(self, "_review_data", None) is not None
                 data = getattr(self, "_review_data", None) or self._schedule_context()
                 self._heating_test_task = self.hass.async_create_task(
-                    runtime.async_test_controls(
-                        data, Context(user_id=self.context.get("user_id"))
-                    ),
+                    runtime.async_test_controls(data, Context(user_id=self.context.get("user_id"))),
                     "Smart house heating device test",
                 )
                 return await self.async_step_test_running()
@@ -685,9 +651,7 @@ class MappingReadinessFlowMixin:
         return self.async_show_form(
             step_id="test_results",
             data_schema=vol.Schema({}),
-            description_placeholders={
-                "results": "\n\n".join(self._heating_test_results)
-            },
+            description_placeholders={"results": "\n\n".join(self._heating_test_results)},
         )
 
 
@@ -699,17 +663,13 @@ class ScheduleFlowMixin(MappingReadinessFlowMixin):
 
     def _ensure_schedule(self):
         if getattr(self, "_schedule_windows", None) is None:
-            self._schedule_windows = deepcopy(
-                self._schedule_context().get("schedule", [])
-            )
+            self._schedule_windows = deepcopy(self._schedule_context().get("schedule", []))
         return self._schedule_windows
 
     def _window_label(self, index):
         window = self._ensure_schedule()[index]
         days = ", ".join(WEEKDAYS[day][:3] for day in window["days"])
-        return (
-            f"{days} · {window['start']}–{window['end']} · {window['temperature']:g} °C"
-        )
+        return f"{days} · {window['start']}–{window['end']} · {window['temperature']:g} °C"
 
     async def async_step_schedule(self, user_input=None):
         windows = self._ensure_schedule()
@@ -722,13 +682,9 @@ class ScheduleFlowMixin(MappingReadinessFlowMixin):
             menu_options=choices,
             description_placeholders={
                 "schedule_preview": schedule_summary(
-                    Settings.from_mapping(
-                        {**self._schedule_context(), "schedule": windows}
-                    )
+                    Settings.from_mapping({**self._schedule_context(), "schedule": windows})
                 ),
-                "windows": "\n".join(
-                    self._window_label(index) for index in range(len(windows))
-                )
+                "windows": "\n".join(self._window_label(index) for index in range(len(windows)))
                 or "No windows: use the configured target continuously.",
             },
         )
@@ -825,9 +781,7 @@ class ScheduleFlowMixin(MappingReadinessFlowMixin):
             values = {**values, **user_input}
             try:
                 days = user_input["days"]
-                if not isinstance(days, list) or any(
-                    isinstance(day, bool) for day in days
-                ):
+                if not isinstance(days, list) or any(isinstance(day, bool) for day in days):
                     raise ValueError("Select weekdays")
                 window = ScheduleWindow(
                     tuple(int(day) for day in days),
@@ -846,9 +800,7 @@ class ScheduleFlowMixin(MappingReadinessFlowMixin):
                     candidate.append(record)
                 else:
                     candidate[index] = record
-                Settings.from_mapping(
-                    {**self._schedule_context(), "schedule": candidate}
-                )
+                Settings.from_mapping({**self._schedule_context(), "schedule": candidate})
             except ValueError, TypeError, KeyError:
                 errors["base"] = "invalid_configuration"
             else:
@@ -867,16 +819,14 @@ class ScheduleFlowMixin(MappingReadinessFlowMixin):
                             multiple=True,
                         )
                     ),
-                    vol.Required(
-                        "start", default=values["start"]
-                    ): selector.TimeSelector(),
+                    vol.Required("start", default=values["start"]): selector.TimeSelector(),
                     vol.Required("end", default=values["end"]): selector.TimeSelector(),
                     vol.Required("temperature", default=values["temperature"]): number(
                         settings.setback_temperature,
                         settings.max_temperature,
-                        suggested_values(
-                            self.hass, "room", self._schedule_context()
-                        ).get("_temperature_step", 0.1),
+                        suggested_values(self.hass, "room", self._schedule_context()).get(
+                            "_temperature_step", 0.1
+                        ),
                     ),
                 }
             ),
@@ -900,9 +850,7 @@ class ScheduleFlowMixin(MappingReadinessFlowMixin):
         return await self.async_step_control()
 
 
-class SmartHouseHeatingFlow(
-    ScheduleFlowMixin, config_entries.ConfigFlow, domain=DOMAIN
-):
+class SmartHouseHeatingFlow(ScheduleFlowMixin, config_entries.ConfigFlow, domain=DOMAIN):
     """Create one independently configured room/zone."""
 
     VERSION = 1
@@ -983,8 +931,7 @@ class SmartHouseHeatingFlow(
                 if section == "user" and (
                     not isinstance(self._data.get("name"), str)
                     or not self._data["name"].strip()
-                    or self._data.get("price_source")
-                    not in ("home_assistant", "energyzero")
+                    or self._data.get("price_source") not in ("home_assistant", "energyzero")
                 ):
                     raise ValueError("Invalid name or price source")
                 if section == "prices":
@@ -1005,9 +952,7 @@ class SmartHouseHeatingFlow(
                 return await getattr(self, f"async_step_{following}")()
         return self.async_show_form(
             step_id=section,
-            data_schema=ui_schema(
-                section, suggested_values(self.hass, section, self._data)
-            ),
+            data_schema=ui_schema(section, suggested_values(self.hass, section, self._data)),
             errors=errors,
             description_placeholders={
                 "weather_source": self._data.get("weather_entity_id") or "Open-Meteo"
@@ -1015,9 +960,7 @@ class SmartHouseHeatingFlow(
         )
 
 
-class SmartHouseHeatingOptionsFlow(
-    ScheduleFlowMixin, config_entries.OptionsFlowWithReload
-):
+class SmartHouseHeatingOptionsFlow(ScheduleFlowMixin, config_entries.OptionsFlowWithReload):
     """Changing any option reloads in advisory mode."""
 
     def __init__(self):
@@ -1078,8 +1021,7 @@ class SmartHouseHeatingOptionsFlow(
                 if (
                     not isinstance(user_input.get("name"), str)
                     or not user_input["name"].strip()
-                    or user_input.get("price_source")
-                    not in ("home_assistant", "energyzero")
+                    or user_input.get("price_source") not in ("home_assistant", "energyzero")
                 ):
                     return self.async_show_form(
                         step_id=section,
@@ -1113,9 +1055,7 @@ class SmartHouseHeatingOptionsFlow(
                 ) != self._schedule_context().get("gas_price_entity_id"):
                     try:
                         candidate["gas_price_factor"] = unit_factor(
-                            self.hass.states.get(
-                                candidate.get("gas_price_entity_id", "")
-                            ),
+                            self.hass.states.get(candidate.get("gas_price_entity_id", "")),
                             gas=True,
                         )
                     except ValueError:
@@ -1147,9 +1087,7 @@ class SmartHouseHeatingOptionsFlow(
                 return await self.async_step_control_readiness()
         return self.async_show_form(
             step_id=section,
-            data_schema=ui_schema(
-                section, suggested_values(self.hass, section, values)
-            ),
+            data_schema=ui_schema(section, suggested_values(self.hass, section, values)),
             errors=errors,
             description_placeholders={
                 "weather_source": values.get("weather_entity_id") or "Open-Meteo"
@@ -1228,8 +1166,7 @@ class SmartHouseHeatingOptionsFlow(
             self.hass,
             data,
             now=datetime.now(UTC),
-            prices_fresh=report["ok"]
-            and report.get("coverage", {}).get("hours", 0) > 0,
+            prices_fresh=report["ok"] and report.get("coverage", {}).get("hours", 0) > 0,
         )
         lines = ["**Electricity input**"]
         for label, key in (
