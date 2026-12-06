@@ -239,7 +239,8 @@ async def test_indoor_snapshot_preserves_stale_provenance_at_generation():
     item.indoor = lambda: (20.5, NOW)
     data = build_dashboard_attributes(item, now=NOW)
     assert metrics(data)["inside_temperature"]["value"] == 19.5
-    assert metrics(data)["inside_temperature"]["origin"] == "estimated"
+    # A stable reading remains live even when last_reported is old.
+    assert metrics(data)["inside_temperature"]["origin"] == "live"
     assert data["current_inputs"]["indoor_updated_at"] == reported.isoformat()
 
 

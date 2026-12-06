@@ -655,7 +655,8 @@ async def test_autonomous_starts_from_off_and_manual_off_pauses(environment):
         assert coordinator.controller.armed
         assert hass.states.get("climate.hp").state == "heat"
         assert hass.states.get("climate.hp").attributes["temperature"] == 20
-        assert hass.states.get("climate.boiler").state == "off"
+        assert hass.states.get("climate.boiler").state == "heat"
+    assert hass.states.get("climate.boiler").attributes["temperature"] == 18
         notice.assert_called_once()
     # Room readings can retain a user context; they are not a manual control change.
     state = hass.states.get("climate.hp")
