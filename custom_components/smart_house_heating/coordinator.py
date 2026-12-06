@@ -617,6 +617,17 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 return
             if decision.action is InterlockAction.WAIT_FOR_PELLET_OFF:
                 return
+            # Stopping a source intentionally disarms the SafeController. Once
+            # the stove sensor confirms OFF, resume only this interlock pause;
+            # readiness was checked above and any pending recovery still blocks.
+            if (
+                decision.allow_alternate_start
+                and not self.controller.armed
+                and self.controller.reason == "pellet_shutdown_requested_wait_for_sensor_off"
+                and not self.controller.recovery_pending
+            ):
+                if not await self.controller.async_arm():
+                    return
             if decision.action is InterlockAction.BLOCK_PELLET_START or (
                 pellet_entity in selected
                 and not decision.allow_pellet_start
