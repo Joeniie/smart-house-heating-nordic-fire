@@ -2,7 +2,7 @@
 
 import pytest
 
-from custom_components.smart_house_heating_nordic_fire.pellet_stove import (
+from custom_components.smart_house_heating.nordic_fire import (
     PelletPhase,
     can_start,
     classify_status,

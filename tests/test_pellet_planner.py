@@ -1,7 +1,7 @@
 import pytest
 
-from custom_components.smart_house_heating_nordic_fire.fuel_cost import PelletFuel
-from custom_components.smart_house_heating_nordic_fire.planner import compute_pellet_plan
+from custom_components.smart_house_heating.fuel_cost import PelletFuel
+from custom_components.smart_house_heating.pellet_planner import compute_pellet_plan
 
 
 def test_default_pellet_cost_is_based_on_bag_purchase_values():
