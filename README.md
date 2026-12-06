@@ -30,9 +30,11 @@ Entity IDs are installation-specific; select the matching entities from your own
 
 The pellet status sensor is authoritative for pellet-stove readiness. Only an explicit `OFF` state permits the alternative heat source to start after the pellet stove has been stopped. `FINAL CLEANING` remains a shutdown phase and blocks the alternative source until the sensor actually reports `OFF`; elapsed time alone is never sufficient. Startup states must not trigger duplicate commands. `STAND-BY` is treated as ambiguous and is not equivalent to `OFF`. Unknown or unavailable status must not be interpreted as safe.
 
-## Pellet-fuel cost assumptions
+## Pellet-fuel cost calculation
 
-The initial personal calculation uses €6.50 per 15 kg bag, 4.8 kWh/kg and 90% stove efficiency. That corresponds to approximately €0.1003 per kWh of useful heat. The bag price can be adjusted in the integration settings; the energy content and efficiency are assumptions for this installation, not universal product specifications.
+**Only the price per bag is configurable in Home Assistant.** The default is €6.50 per bag; you can change this amount in the integration settings to match what you pay.
+
+The calculation uses fixed assumptions of 15 kg per bag, 4.8 kWh of energy per kg and 90% stove efficiency. These values are not separate Home Assistant settings. With the default bag price of €6.50, the calculated cost is approximately €0.1003 per kWh of useful heat. The fixed values are assumptions for this installation, not universal product specifications.
 
 ## Operating guidance
 
