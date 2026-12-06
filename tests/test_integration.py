@@ -655,8 +655,7 @@ async def test_autonomous_starts_from_off_and_manual_off_pauses(environment):
         assert coordinator.controller.armed
         assert hass.states.get("climate.hp").state == "heat"
         assert hass.states.get("climate.hp").attributes["temperature"] == 20
-        assert hass.states.get("climate.boiler").state == "heat"
-        assert hass.states.get("climate.boiler").attributes["temperature"] == 18
+        assert hass.states.get("climate.boiler").state == "off"
         notice.assert_called_once()
     # Room readings can retain a user context; they are not a manual control change.
     state = hass.states.get("climate.hp")
@@ -787,7 +786,8 @@ async def test_old_room_report_does_not_trigger_temperature_fallback(environment
     # Stale prices disarm optimization and restore the targets/modes we found
     # before arming; they must not force every thermostat to Off.
     assert hass.states.get("climate.hp").attributes["temperature"] == 19
-    assert hass.states.get("climate.boiler").state == "off"
+    assert hass.states.get("climate.boiler").state == "heat"
+    assert hass.states.get("climate.boiler").attributes["temperature"] == 18
 
 
 async def test_missing_prices_keep_last_advice_and_history_cannot_enable_control(environment):
