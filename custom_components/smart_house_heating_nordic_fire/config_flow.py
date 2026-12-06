@@ -341,8 +341,7 @@ def ui_schema(name, values):
             and not (
                 field == "gas_price_entity_id"
                 and (
-                    not values.get("boiler_enabled", True)
-                    or values.get("pellet_status_entity_id")
+                    not values.get("boiler_enabled", True) or values.get("pellet_status_entity_id")
                 )
             )
         }

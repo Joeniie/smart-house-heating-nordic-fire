@@ -778,7 +778,10 @@ async def test_old_room_report_does_not_trigger_temperature_fallback(environment
     assert coordinator.readiness(now)["ready"]
     await coordinator.async_tick(now + timedelta(hours=2))
     assert not coordinator.controller.armed
-    assert coordinator.controller.reason in ("temperature_fallback_blocked", "missing_or_stale_prices")
+    assert coordinator.controller.reason in (
+        "temperature_fallback_blocked",
+        "missing_or_stale_prices",
+    )
     assert all(hass.states.get(eid).state == "off" for eid in ("climate.hp", "climate.boiler"))
 
 
