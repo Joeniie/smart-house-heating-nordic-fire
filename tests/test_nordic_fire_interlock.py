@@ -1,4 +1,4 @@
-from smart_house_heating.nordic_fire import (
+from custom_components.smart_house_heating.nordic_fire import (
     InterlockAction,
     classify_status,
     evaluate_pellet_interlock,

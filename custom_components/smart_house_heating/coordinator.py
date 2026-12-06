@@ -579,7 +579,11 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 return
             if decision.action is InterlockAction.WAIT_FOR_PELLET_OFF:
                 return
-            if decision.action is InterlockAction.BLOCK_PELLET_START:
+            if decision.action is InterlockAction.BLOCK_PELLET_START or (
+                pellet_entity in selected and not decision.allow_pellet_start and not pellet_is_heating
+            ):
+                # Preserve an already-heating stove, but never issue a fresh start
+                # while the status sensor reports STARTING, STANDBY or UNKNOWN.
                 selected = [entity_id for entity_id in selected if entity_id != pellet_entity]
 
         complete_mapping = all(
