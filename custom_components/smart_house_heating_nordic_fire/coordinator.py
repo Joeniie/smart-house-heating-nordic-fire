@@ -6,6 +6,7 @@ import math
 from collections import deque
 from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from homeassistant.components import persistent_notification
 from homeassistant.components.climate import ClimateEntityFeature
@@ -47,7 +48,7 @@ def finite(value):
         return None
     try:
         result = float(value)
-    except ValueError, TypeError, OverflowError:
+    except (ValueError, TypeError, OverflowError):  # fmt: skip
         return None
     return result if math.isfinite(result) else None
 
@@ -209,12 +210,19 @@ class HeatingCoordinator(DataUpdateCoordinator):
         self.last_advice_inputs = None
         self.history = []
         self.history_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.history")
+        self.cost_history = []
+        self.cost_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.daily_costs")
+        self._cost_last_at = None
         self._test_entities = set()
         self._test_task = None
+        self._last_disarm_notification = None
 
     async def async_initialize(self):
         journal = await self.store.async_load()
         history = await self.history_store.async_load()
+        costs = await self.cost_store.async_load()
+        if isinstance(costs, list):
+            self.cost_history = [item for item in costs if isinstance(item, dict)][-30:]
         if isinstance(history, list):
             self.history = [item for item in history if isinstance(item, dict)][-3:]
         self.controller = SafeController(
@@ -222,6 +230,13 @@ class HeatingCoordinator(DataUpdateCoordinator):
             journal=journal,
             min_dwell_seconds=self.options["min_dwell_seconds"],
             autonomous=True,
+            daily_write_limits=(
+                {self.settings.boiler.climate_entity_id: 8}
+                if self.settings.boiler
+                and self.settings.boiler.climate_entity_id
+                and self.options.get("pellet_status_entity_id")
+                else {}
+            ),
         )
         await self.controller.async_recover()
         # Failed initial data retrieval still exposes a clear advisory status.
@@ -291,7 +306,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 gas_points = self._local_gas(now, options)
                 if self.last_error == "invalid_gas_price":
                     self.last_error = self._provider_error
-            except ValueError, TypeError, KeyError:
+            except (ValueError, TypeError, KeyError):  # fmt: skip
                 self.last_error = "invalid_gas_price"
         return Forecast(tuple(points), gas_points, tuple(weather), updated, weather_fetched_at)
 
@@ -393,7 +408,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 )
                 if self.last_error == "invalid_local_prices":
                     self.last_error = self._provider_error
-            except ValueError, TypeError, KeyError:
+            except (ValueError, TypeError, KeyError):  # fmt: skip
                 self.forecast = replace(self.forecast, electricity=(), gas=())
                 self.last_error = "invalid_local_prices"
         inside, reported_at = self.indoor()
@@ -491,13 +506,124 @@ class HeatingCoordinator(DataUpdateCoordinator):
             if self._closing:
                 return
             now = now or datetime.now(UTC)
+            was_armed = self.controller.armed
+            previous_reason = self.controller.reason
             await self._rebuild(now)
             if not self.controller.armed:
                 if self.controller.recovery_pending:
                     await self.controller.async_recover(now=now)
             else:
                 await self._control(now)
+            await self._record_daily_cost(now)
+            if was_armed and not self.controller.armed:
+                self._notify_control_disabled(self.controller.reason or previous_reason)
             self._publish_plan()
+
+    async def _record_daily_cost(self, now):
+        """Accrue a modelled estimate while autonomous control is armed.
+
+        This is not a meter reading: it prorates the planner's estimated hourly
+        heat cost over elapsed minutes. Long gaps and paused control are excluded.
+        """
+        previous = self._cost_last_at
+        self._cost_last_at = now
+        if previous is None or not self.controller.armed or not self.plan or not self.plan.slots:
+            return
+        seconds = (now - previous).total_seconds()
+        if seconds <= 0 or seconds > 120:
+            return
+        slot = next((item for item in self.plan.slots if item.start <= now < item.end), None)
+        if slot is None:
+            return
+        # Split hybrid heat demand by the actual modelled contribution of each
+        # source. hp_hourly_cost/gas_hourly_cost are whole-slot alternatives,
+        # not additive components, so summing both would double-count heat.
+        costs = {}
+        if slot.strategy == "hp" and slot.hp_hourly_cost is not None:
+            costs["hp"] = max(0.0, float(slot.hp_hourly_cost))
+        elif slot.strategy == "gas" and slot.gas_hourly_cost is not None:
+            costs["gas"] = max(0.0, float(slot.gas_hourly_cost))
+        elif slot.strategy == "hybrid":
+            hp_kw = min(float(slot.heat_demand_kw), float(self.settings.heat_pump.capacity_kw))
+            gas_kw = max(0.0, float(slot.heat_demand_kw) - hp_kw)
+            if hp_kw and slot.hp_heat_price is not None:
+                costs["hp"] = hp_kw * max(0.0, float(slot.hp_heat_price))
+            if gas_kw and slot.gas_heat_price is not None:
+                costs["gas"] = gas_kw * max(0.0, float(slot.gas_heat_price))
+        if not costs:
+            return
+        local_now = now.astimezone(ZoneInfo(self.settings.timezone))
+        day = local_now.date().isoformat()
+        record = next((item for item in self.cost_history if item.get("date") == day), None)
+        if record is None:
+            record = {
+                "date": day,
+                "total_eur": 0.0,
+                "sources": {"hp": 0.0, "gas": 0.0},
+                "basis": "estimated_planner",
+            }
+            self.cost_history.append(record)
+        fraction = seconds / 3600
+        for source, hourly in costs.items():
+            amount = hourly * fraction
+            record["sources"][source] = round(float(record["sources"].get(source, 0)) + amount, 5)
+            record["total_eur"] = round(float(record.get("total_eur", 0)) + amount, 5)
+        self.cost_history = sorted(self.cost_history, key=lambda item: item.get("date", ""))[-30:]
+        try:
+            await self.cost_store.async_save(self.cost_history)
+        except OSError:
+            _LOGGER.debug("Could not save estimated daily heating costs")
+
+    def _notify_control_disabled(self, reason):
+        """Explain a real autonomous-control stop once per reason transition."""
+        if not reason or reason == self._last_disarm_notification:
+            return
+        self._last_disarm_notification = reason
+        labels = {
+            "manual_pause": "handmatig gepauzeerd",
+            "manual_override": "een handmatige wijziging aan een thermostaat is gedetecteerd",
+            "stale_prices": "de stroomprijsgegevens zijn verouderd",
+            "invalid_gas_price": "de brandstofprijsgegevens zijn ongeldig",
+            "entity_unavailable": "een gekoppelde thermostaat is niet beschikbaar",
+            "unsafe_entity": "een thermostaat voldoet niet aan de veiligheidscontrole",
+            "temperature_timeout_off": "de kamertemperatuurmeting is niet beschikbaar of verlopen",
+            "temperature_fallback_blocked": "de temperatuur-noodstrategie kan niet veilig doorgaan",
+            "invalid_temperature_limits": "de ingestelde temperatuurgrenzen zijn ongeldig",
+            "invalid_device_targets": "een apparaatspecifieke doeltemperatuur is ongeldig",
+            "command_not_acknowledged": "een thermostaat heeft een opdracht niet bevestigd",
+            "control_error": "er is een fout opgetreden tijdens het aansturen; mogelijk is een opdracht door de lokale dagelijkse schrijfbeveiliging geblokkeerd",
+            "unloaded": "de integratie wordt gestopt of herladen",
+            "restart_recovery": "Home Assistant is herstart en de regeling blijft uit",
+        }
+        explanation = labels.get(reason, f"reden: {reason.replace('_', ' ')}")
+        failure = self.controller.last_failure
+        detail = ""
+        if failure:
+            entity_id = failure.get("entity_id")
+            if entity_id:
+                detail += f"\n\nApparaat: {entity_id}"
+            operation = failure.get("operation")
+            if operation:
+                detail += f"\nOpdracht: {operation}"
+            if "expected_hvac_mode" in failure:
+                detail += (
+                    f"\nVerwacht: modus {failure.get('expected_hvac_mode')}, "
+                    f"temperatuur {failure.get('expected_temperature')} °C"
+                    f"\nTeruggelezen: modus {failure.get('observed_hvac_mode')}, "
+                    f"temperatuur {failure.get('observed_temperature')} {failure.get('temperature_unit') or ''}"
+                    f"\nBeschikbaar: {failure.get('available')}"
+                    f"\nBevestigingstermijn: {failure.get('acknowledgement_timeout_seconds')} seconden"
+                )
+            if failure.get("exception_type"):
+                detail += f"\nFouttype: {failure.get('exception_type')}"
+            if failure.get("exception_message"):
+                detail += f"\nFoutmelding: {failure.get('exception_message')}"
+        persistent_notification.async_create(
+            self.hass,
+            f"De autonome verwarming voor {self.options['name']} is uitgeschakeld of gepauzeerd omdat {explanation}.{detail}\n\nControleer de regelstatus voordat je de regeling opnieuw inschakelt.",
+            title="Smart house heating — regeling gepauzeerd",
+            notification_id=f"{DOMAIN}_{self.entry.entry_id}_control_paused",
+        )
 
     @callback
     def _publish_plan(self):
@@ -653,6 +779,18 @@ class HeatingCoordinator(DataUpdateCoordinator):
             indoor_temperature=inside,
             indoor_updated_at=updated,
             max_indoor_age_seconds=self.options["indoor_max_age_seconds"],
+            entity_target_temperatures={
+                source.climate_entity_id: (
+                    slot.target_temperature if slot else self.settings.target_temperature
+                )
+                + (
+                    self.settings.heat_pump_temperature_offset
+                    if source.kind == "hp"
+                    else self.settings.boiler_temperature_offset
+                )
+                for source in self.settings.sources
+                if source.climate_entity_id
+            },
             allow_stale_indoor=fallback,
             ignore_dwell=fallback,
         )
@@ -684,6 +822,8 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 return
         self.adapter.context = context
         was_armed = self.controller.armed
+        if not was_armed:
+            self._last_disarm_notification = None
         await self.controller.async_arm()
         if self._closing:
             await self.controller.async_disarm("unloaded")
@@ -692,7 +832,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
         if self.controller.armed and not was_armed:
             persistent_notification.async_create(
                 self.hass,
-                f"Autonomous heating is enabled for {self.options['name']}. Smart house heating may start/stop mapped sources and change their targets to follow the plan. Manual changes pause control. Central Gas/CV heating can affect other rooms.",
+                f"Autonomous heating is enabled for {self.options['name']}. Smart house heating may start/stop mapped heating sources and change their target temperatures to follow the plan. Manual changes pause control. Connected heating sources may affect other rooms.",
                 title="Smart house heating — autonomous control",
                 notification_id=f"{DOMAIN}_{self.entry.entry_id}_autonomous",
             )
@@ -782,7 +922,10 @@ class HeatingCoordinator(DataUpdateCoordinator):
         ]
 
     async def async_pause(self):
-        await self.controller.async_disarm()
+        was_armed = self.controller.armed
+        await self.controller.async_disarm("manual_pause")
+        if was_armed:
+            self._notify_control_disabled(self.controller.reason)
         if not self._closing:
             self._publish_plan()
 

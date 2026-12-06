@@ -1,5 +1,8 @@
 """Price comparison, forward plan, and visible control status."""
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -21,6 +24,7 @@ SENSORS = {
     "control_readiness": ("Control readiness", None),
     "control_status": ("Control status", None),
     "next_switch": ("Next source change", None),
+    "daily_cost_estimate": ("Estimated heating cost today", "EUR"),
 }
 
 
@@ -46,6 +50,8 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
             "warnings",
             "devices",
             "data_timestamps",
+            "daily_costs",
+            "daily_cost_estimate",
         }
     )
 
@@ -63,6 +69,12 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
     def native_value(self):
         plan = self.coordinator.plan
         slots = plan.slots if plan else ()
+        if self.key == "daily_cost_estimate":
+            day = datetime.now(ZoneInfo(self.coordinator.settings.timezone)).date().isoformat()
+            row = next(
+                (item for item in self.coordinator.cost_history if item.get("date") == day), None
+            )
+            return round(float(row.get("total_eur", 0)), 2) if row else 0.0
         if self.key == "plan_hours":
             return len(slots)
         if self.key == "plan_status":
@@ -102,7 +114,9 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
             return {
                 "armed": controller.armed,
                 "recovery_pending": not controller.armed and controller.recovery_pending,
-                "last_error": controller.last_error,
+                "last_error": getattr(controller, "last_error", None),
+                "last_failure": getattr(controller, "last_failure", None),
+                "daily_write_guard": getattr(controller, "daily_write_status", {}),
                 "data_error": self.coordinator.last_error,
             }
         return None

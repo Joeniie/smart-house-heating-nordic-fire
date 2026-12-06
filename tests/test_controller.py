@@ -705,3 +705,65 @@ def test_unchanged_room_temperature_remains_valid_after_long_report_gap():
         max_indoor_age_seconds=1800,
     )
     assert problems == []
+
+
+def test_acknowledgement_timeout_records_exact_entity_command_and_observed_state():
+    async def scenario():
+        adapter = FakeAdapter()
+        adapter.acknowledge = False
+        controller = SafeController(adapter, acknowledgement_seconds=30)
+        await controller.async_arm()
+        await controller.async_cycle(**cycle_values())
+        assert controller.armed
+        await controller.async_cycle(**cycle_values(now=NOW + timedelta(seconds=31)))
+        assert not controller.armed
+        failure = controller.last_failure
+        assert failure["kind"] == "acknowledgement_timeout"
+        assert failure["entity_id"] == "climate.boiler"
+        assert failure["operation"] == "climate.set_temperature"
+        assert failure["expected_hvac_mode"] == "heat"
+        assert failure["expected_temperature"] == 16.0
+        assert failure["observed_hvac_mode"] == "heat"
+        assert failure["observed_temperature"] == 19.0
+        assert failure["acknowledgement_timeout_seconds"] == 30
+
+    run(scenario)
+
+
+def test_daily_write_guard_persists_across_restart_and_reserves_off_commands():
+    async def scenario():
+        adapter = FakeAdapter()
+        controller = SafeController(adapter, daily_write_limits={"climate.heat_pump": 2})
+        test_now = datetime.now().astimezone()
+        snapshot = adapter.states["climate.heat_pump"]
+        await controller._write("climate.heat_pump", snapshot, 21.0, test_now)
+        assert controller.daily_write_status["climate.heat_pump"]["count"] == 1
+        await controller._send_device_command("climate.heat_pump", "heat", 22.0, test_now)
+        assert controller.daily_write_status["climate.heat_pump"]["count"] == 2
+        assert controller.daily_write_status["climate.heat_pump"]["remaining_normal"] == 0
+        try:
+            await controller._send_device_command("climate.heat_pump", "heat", 22.0, test_now)
+        except RuntimeError as err:
+            assert "2/2 commands" in str(err)
+        else:
+            raise AssertionError("normal daily write limit was not enforced")
+
+        # A restart restores the daily count from the durable ownership journal.
+        restarted = SafeController(
+            adapter,
+            journal=controller.journal,
+            daily_write_limits={"climate.heat_pump": 2},
+        )
+        assert restarted.daily_write_status["climate.heat_pump"]["count"] == 2
+        # Four writes are reserved for OFF/recovery operations, then hard-stop.
+        for _ in range(4):
+            await restarted._send_device_command("climate.heat_pump", "off", None, test_now)
+        assert restarted.daily_write_status["climate.heat_pump"]["count"] == 6
+        try:
+            await restarted._send_device_command("climate.heat_pump", "off", None, test_now)
+        except RuntimeError as err:
+            assert "6/6 commands" in str(err)
+        else:
+            raise AssertionError("emergency OFF reserve was not enforced")
+
+    run(scenario)
