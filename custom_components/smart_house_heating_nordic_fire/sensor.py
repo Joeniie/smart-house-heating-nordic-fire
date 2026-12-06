@@ -71,7 +71,9 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
         slots = plan.slots if plan else ()
         if self.key == "daily_cost_estimate":
             day = datetime.now(ZoneInfo(self.coordinator.settings.timezone)).date().isoformat()
-            row = next((item for item in self.coordinator.cost_history if item.get("date") == day), None)
+            row = next(
+                (item for item in self.coordinator.cost_history if item.get("date") == day), None
+            )
             return round(float(row.get("total_eur", 0)), 2) if row else 0.0
         if self.key == "plan_hours":
             return len(slots)

@@ -35,7 +35,7 @@ def _number(value: Any) -> float | None:
         return None
     try:
         result = float(value)
-    except (ValueError, TypeError, OverflowError):
+    except (ValueError, TypeError, OverflowError):  # fmt: skip
         return None
     return result if math.isfinite(result) else None
 
@@ -365,7 +365,15 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
             "schema_version": 1,
             "history": getattr(coordinator, "history", []),
             "daily_costs": getattr(coordinator, "cost_history", [])[-30:],
-            "daily_cost_estimate": next((item for item in getattr(coordinator, "cost_history", []) if item.get("date") == now.astimezone(ZoneInfo(settings.timezone)).date().isoformat()), None),
+            "daily_cost_estimate": next(
+                (
+                    item
+                    for item in getattr(coordinator, "cost_history", [])
+                    if item.get("date")
+                    == now.astimezone(ZoneInfo(settings.timezone)).date().isoformat()
+                ),
+                None,
+            ),
             "advisory_slots": [
                 asdict(slot) for slot in getattr(coordinator, "last_advice", None).slots
             ]

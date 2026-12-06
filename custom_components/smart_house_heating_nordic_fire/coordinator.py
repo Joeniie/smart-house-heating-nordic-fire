@@ -48,7 +48,7 @@ def finite(value):
         return None
     try:
         result = float(value)
-    except (ValueError, TypeError, OverflowError):
+    except (ValueError, TypeError, OverflowError):  # fmt: skip
         return None
     return result if math.isfinite(result) else None
 
@@ -299,7 +299,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 gas_points = self._local_gas(now, options)
                 if self.last_error == "invalid_gas_price":
                     self.last_error = self._provider_error
-            except (ValueError, TypeError, KeyError):
+            except (ValueError, TypeError, KeyError):  # fmt: skip
                 self.last_error = "invalid_gas_price"
         return Forecast(tuple(points), gas_points, tuple(weather), updated, weather_fetched_at)
 
@@ -401,7 +401,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 )
                 if self.last_error == "invalid_local_prices":
                     self.last_error = self._provider_error
-            except (ValueError, TypeError, KeyError):
+            except (ValueError, TypeError, KeyError):  # fmt: skip
                 self.forecast = replace(self.forecast, electricity=(), gas=())
                 self.last_error = "invalid_local_prices"
         inside, reported_at = self.indoor()
@@ -540,7 +540,12 @@ class HeatingCoordinator(DataUpdateCoordinator):
         day = local_now.date().isoformat()
         record = next((item for item in self.cost_history if item.get("date") == day), None)
         if record is None:
-            record = {"date": day, "total_eur": 0.0, "sources": {"hp": 0.0, "gas": 0.0}, "basis": "estimated_planner"}
+            record = {
+                "date": day,
+                "total_eur": 0.0,
+                "sources": {"hp": 0.0, "gas": 0.0},
+                "basis": "estimated_planner",
+            }
             self.cost_history.append(record)
         fraction = seconds / 3600
         for source, hourly in costs.items():
