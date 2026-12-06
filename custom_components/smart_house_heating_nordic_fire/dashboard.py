@@ -116,7 +116,7 @@ def _profiles(coordinator) -> dict[str, dict[str, Any]]:
     result = {}
     for key, prefix, source, default_name in (
         ("hp", "heat_pump", settings.heat_pump, "Heat pump (Airco)"),
-        ("pellet", "boiler", settings.boiler, "Nordic Fire pellet stove"),
+        ("gas", "boiler", settings.boiler, "Nordic Fire pellet stove"),
     ):
         profile = {
             "enabled": source is not None,
@@ -192,10 +192,8 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
         if inside is None:
             inside = _number(options.get("inside_temperature"))
             inside_origin, inside_detail = "input", "advisory_temperature"
-        elif indoor_updated is not None and (
-            not -5 <= (now - indoor_updated).total_seconds() <= options["indoor_max_age_seconds"]
-        ):
-            inside_origin, inside_detail = "estimated", "indoor_sensor_stale"
+        elif indoor_updated is not None and (now - indoor_updated).total_seconds() < -5:
+            inside_origin, inside_detail = "estimated", "indoor_sensor_future_timestamp"
     if current is None:
         inside, inside_origin = None, "unavailable"
 

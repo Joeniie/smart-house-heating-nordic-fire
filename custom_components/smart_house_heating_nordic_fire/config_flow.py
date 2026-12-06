@@ -248,6 +248,7 @@ UI_GROUPS = {}
 BASIC_FIELDS = {
     "prices": (
         "electricity_price_entity_id",
+        "gas_price_entity_id",
         "prices_all_in_confirmed",
     ),
     "sources": (
@@ -337,7 +338,13 @@ def ui_schema(name, values):
             for field in wanted
             for key, value in fields.items()
             if key.schema == field
-            and not (field == "gas_price_entity_id" and not values.get("boiler_enabled", True))
+            and not (
+                field == "gas_price_entity_id"
+                and (
+                    not values.get("boiler_enabled", True)
+                    or values.get("pellet_status_entity_id")
+                )
+            )
         }
     )
 
