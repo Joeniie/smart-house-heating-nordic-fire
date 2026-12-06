@@ -196,13 +196,13 @@ def test_advisory_manual_input_is_not_claimed_to_be_measured():
     assert data["current_inputs"]["indoor_updated_at"] is None
 
 
-def test_old_indoor_sensor_is_labeled_estimated_and_gas_carry_is_explicit():
+def test_unchanged_indoor_sensor_remains_live_and_gas_carry_is_explicit():
     item = coordinator(
         indoor_updated=NOW - timedelta(minutes=31), slots=(slot(Settings(), estimated=True),)
     )
     data = build_dashboard_attributes(item, now=NOW)
-    assert metrics(data)["inside_temperature"]["origin"] == "estimated"
-    assert metrics(data)["inside_temperature"]["detail"] == "indoor_sensor_stale"
+    assert metrics(data)["inside_temperature"]["origin"] == "live"
+    assert metrics(data)["inside_temperature"]["detail"] == "indoor_sensor"
     assert metrics(data)["gas_price"]["origin"] == "estimated"
     assert metrics(data)["gas_price"]["detail"] == "gas_tariff_carried"
 

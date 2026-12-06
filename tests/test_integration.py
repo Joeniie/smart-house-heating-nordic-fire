@@ -330,7 +330,8 @@ async def test_live_readiness_and_enable_refuse_all_reported_blockers_without_wr
     await coordinator.async_tick(now)
     assert coordinator.plan.slots  # Advice still works; control is a separate decision.
     report = coordinator.readiness(now)
-    assert not report["ready"] and len(report["issues"]) >= 2
+    assert not report["ready"]
+    assert [issue["code"] for issue in report["issues"]] == ["entity_temperature_limits"]
     assert HeatingSensor(coordinator, "control_readiness").native_value == "blocked"
     assert not HeatingSensor(coordinator, "plan_hours").extra_state_attributes["control"][
         "readiness"
@@ -782,7 +783,10 @@ async def test_old_room_report_does_not_trigger_temperature_fallback(environment
         "temperature_fallback_blocked",
         "missing_or_stale_prices",
     )
-    assert all(hass.states.get(eid).state == "off" for eid in ("climate.hp", "climate.boiler"))
+    # Stale prices disarm optimization and restore the targets/modes we found
+    # before arming; they must not force every thermostat to Off.
+    assert hass.states.get("climate.hp").attributes["temperature"] == 19
+    assert hass.states.get("climate.boiler").state == "off"
 
 
 async def test_missing_prices_keep_last_advice_and_history_cannot_enable_control(environment):

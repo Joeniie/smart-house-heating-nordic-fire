@@ -402,9 +402,11 @@ class HeatingCoordinator(DataUpdateCoordinator):
             inside = self.options["inside_temperature"]
             reported_at = None
             origin = "input"
-        elif reported_at is None or not (
-            -5 <= (now - reported_at).total_seconds() <= self.options["indoor_max_age_seconds"]
-        ):
+        elif reported_at is None or (now - reported_at).total_seconds() < -5:
+            # Home Assistant's last_reported timestamp may remain unchanged
+            # while a numeric sensor value is stable. Age alone is not proof
+            # that the room measurement is stale; only a future timestamp is
+            # invalid. Missing timestamps remain estimated.
             origin = "estimated"
         # Preserve the input used by this exact calculation. An entity can
         # report again before the frontend reads the resulting plan attributes.
