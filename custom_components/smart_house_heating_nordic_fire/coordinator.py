@@ -591,8 +591,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
             "invalid_temperature_limits": "de ingestelde temperatuurgrenzen zijn ongeldig",
             "invalid_device_targets": "een apparaatspecifieke doeltemperatuur is ongeldig",
             "command_not_acknowledged": "een thermostaat heeft een opdracht niet bevestigd",
-            "control_error": "een aanstuuropdracht is door de lokale dagelijkse schrijfbeveiliging geblokkeerd of er trad een andere aanstuurfout op",
-            "control_error": "er is een fout opgetreden tijdens het aansturen",
+            "control_error": "er is een fout opgetreden tijdens het aansturen; mogelijk is een opdracht door de lokale dagelijkse schrijfbeveiliging geblokkeerd",
             "unloaded": "de integratie wordt gestopt of herladen",
             "restart_recovery": "Home Assistant is herstart en de regeling blijft uit",
         }
