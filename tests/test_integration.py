@@ -744,24 +744,21 @@ async def test_existing_hourly_weather_is_read_only_and_keeps_source_age(environ
     assert not commands
 
 
-async def test_temperature_timeout_stops_all_without_restarting_previous_cv(environment):
-    hass, coordinator, commands, _, now = environment
+async def test_unchanged_room_temperature_does_not_stop_autonomous_control(environment):
+    hass, coordinator, _, _, now = environment
     await coordinator.async_arm()
     assert coordinator.controller.armed
     hass.states.get("sensor.room").last_reported = now - timedelta(minutes=31)
     await coordinator.async_tick(now)
-    assert not coordinator.controller.armed
-    assert coordinator.controller.reason == "temperature_timeout_off"
-    assert all(hass.states.get(eid).state == "off" for eid in ("climate.hp", "climate.boiler"))
-    assert coordinator.plan.slots  # Old room reading affects control, not advisory visibility.
+    assert coordinator.controller.armed
+    assert coordinator.controller.reason != "temperature_timeout_off"
+    assert any(hass.states.get(eid).state == "heat" for eid in ("climate.hp", "climate.boiler"))
+    assert coordinator.plan.slots
     attrs = HeatingSensor(coordinator, "plan_hours").extra_state_attributes
-    assert attrs["slots"] and attrs["current_inputs"]["inside_origin"] == "estimated"
-    await coordinator.async_pause()
-    await coordinator.async_tick(now + timedelta(seconds=30))
-    assert all(hass.states.get(eid).state == "off" for eid in ("climate.hp", "climate.boiler"))
+    assert attrs["slots"] and attrs["current_inputs"]["inside_origin"] == "live"
 
 
-async def test_timeout_cheapest_fallback_stays_armed_and_other_limits_still_apply(environment):
+async def test_old_room_report_does_not_trigger_temperature_fallback(environment):
     hass, coordinator, _, _, now = environment
     coordinator.options["temperature_timeout_action"] = "keep_cheapest"
     await coordinator.async_arm()
@@ -776,22 +773,12 @@ async def test_timeout_cheapest_fallback_stays_armed_and_other_limits_still_appl
     )
     hass.states.get("sensor.room").last_reported = now - timedelta(minutes=31)
     await coordinator.async_tick(now)
-    assert (
-        coordinator.plan.slots[0].strategy == "gas"
-    )  # New economics don't replace the saved fallback source.
-    assert coordinator.controller.armed and coordinator.controller.reason == "temperature_fallback"
-    assert (
-        hass.states.get("climate.hp").state == "heat"
-        and hass.states.get("climate.boiler").state == "off"
-    )
+    assert coordinator.controller.armed
+    assert coordinator.controller.reason != "temperature_fallback"
     assert coordinator.readiness(now)["ready"]
-    attrs = HeatingSensor(coordinator, "plan_hours").extra_state_attributes
-    assert not attrs["control"]["recovery_pending"]
-    await coordinator.async_tick(now + timedelta(hours=2))  # Other stale inputs still stop control.
-    assert (
-        not coordinator.controller.armed
-        and coordinator.controller.reason == "temperature_fallback_blocked"
-    )
+    await coordinator.async_tick(now + timedelta(hours=2))
+    assert not coordinator.controller.armed
+    assert coordinator.controller.reason in ("temperature_fallback_blocked", "missing_or_stale_prices")
     assert all(hass.states.get(eid).state == "off" for eid in ("climate.hp", "climate.boiler"))
 
 

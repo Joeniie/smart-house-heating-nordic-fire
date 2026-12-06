@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from custom_components.smart_house_heating_nordic_fire.checks import input_issues
 from custom_components.smart_house_heating_nordic_fire.controller import (
     ClimateSnapshot,
     SafeController,
@@ -184,8 +185,7 @@ def test_periodic_cycle_detects_missed_external_event_on_unowned_thermostat():
     [
         ({"prices_fresh": False}, "missing_or_stale_prices"),
         ({"indoor_temperature": None}, "missing_indoor_temperature"),
-        ({"indoor_updated_at": NOW - timedelta(seconds=1801)}, "stale_indoor_temperature"),
-        ({"indoor_updated_at": NOW + timedelta(minutes=1)}, "stale_indoor_temperature"),
+        ({"indoor_updated_at": NOW + timedelta(minutes=1)}, "future_indoor_temperature"),
         ({"indoor_temperature": 24}, "indoor_temperature_limit"),
         ({"indoor_temperature": 9}, "indoor_temperature_limit"),
         ({"target_temperature": 25}, "invalid_temperature_limits"),
@@ -692,3 +692,16 @@ def test_functional_test_preserves_external_change_and_reports_no_acknowledgemen
         assert not controller.armed and not controller.testing
 
     run(scenario)
+
+
+def test_unchanged_room_temperature_remains_valid_after_long_report_gap():
+    problems = input_issues(
+        now=NOW,
+        prices_fresh=True,
+        indoor_temperature=19.0,
+        indoor_updated_at=NOW - timedelta(hours=12),
+        min_temperature=10.0,
+        max_temperature=24.0,
+        max_indoor_age_seconds=1800,
+    )
+    assert problems == []
