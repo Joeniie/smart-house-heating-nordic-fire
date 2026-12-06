@@ -734,14 +734,15 @@ def test_daily_write_guard_persists_across_restart_and_reserves_off_commands():
     async def scenario():
         adapter = FakeAdapter()
         controller = SafeController(adapter, daily_write_limits={"climate.heat_pump": 2})
+        test_now = datetime.now().astimezone()
         snapshot = adapter.states["climate.heat_pump"]
-        await controller._write("climate.heat_pump", snapshot, 21.0, NOW)
+        await controller._write("climate.heat_pump", snapshot, 21.0, test_now)
         assert controller.daily_write_status["climate.heat_pump"]["count"] == 1
-        await controller._send_device_command("climate.heat_pump", "heat", 22.0, NOW)
+        await controller._send_device_command("climate.heat_pump", "heat", 22.0, test_now)
         assert controller.daily_write_status["climate.heat_pump"]["count"] == 2
         assert controller.daily_write_status["climate.heat_pump"]["remaining_normal"] == 0
         try:
-            await controller._send_device_command("climate.heat_pump", "heat", 22.0, NOW)
+            await controller._send_device_command("climate.heat_pump", "heat", 22.0, test_now)
         except RuntimeError as err:
             assert "2/2 commands" in str(err)
         else:
@@ -756,10 +757,10 @@ def test_daily_write_guard_persists_across_restart_and_reserves_off_commands():
         assert restarted.daily_write_status["climate.heat_pump"]["count"] == 2
         # Four writes are reserved for OFF/recovery operations, then hard-stop.
         for _ in range(4):
-            await restarted._send_device_command("climate.heat_pump", "off", None, NOW)
+            await restarted._send_device_command("climate.heat_pump", "off", None, test_now)
         assert restarted.daily_write_status["climate.heat_pump"]["count"] == 6
         try:
-            await restarted._send_device_command("climate.heat_pump", "off", None, NOW)
+            await restarted._send_device_command("climate.heat_pump", "off", None, test_now)
         except RuntimeError as err:
             assert "6/6 commands" in str(err)
         else:
