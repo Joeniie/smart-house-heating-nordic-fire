@@ -29,10 +29,10 @@ from .input_validation import (
     resolve_price_options,
 )
 from .models import Forecast, PricePoint, Settings
+from .nordic_fire import InterlockAction, evaluate_pellet_interlock
 from .planner import build_plan
 from .providers import async_fetch_forecast, fetch_energyzero, fetch_weather
 from .readiness import control_readiness
-from .nordic_fire import InterlockAction, evaluate_pellet_interlock
 
 _LOGGER = logging.getLogger(__name__)
 
