@@ -32,6 +32,10 @@ from .models import Forecast, PricePoint, Settings
 from .planner import build_plan
 from .providers import async_fetch_forecast, fetch_energyzero, fetch_weather
 from .readiness import control_readiness
+from smart_house_heating_nordic_fire.interlock import (
+    InterlockAction,
+    evaluate_pellet_interlock,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -222,6 +226,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 "indoor_temperature_entity_id",
                 "electricity_price_entity_id",
                 "gas_price_entity_id",
+                "pellet_status_entity_id",
                 "weather_entity_id",
             )
         ]
@@ -556,6 +561,30 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 self._last_cheapest = min(
                     candidates, key=lambda pair: (pair[0], pair[1].kind != "gas")
                 )[1].climate_entity_id
+        # A configured pellet status sensor is authoritative for the pellet source.
+        # Never start an alternate source until the sensor explicitly reports OFF.
+        pellet_entity = self.settings.boiler.climate_entity_id if self.settings.boiler else None
+        pellet_status_entity = self.options.get("pellet_status_entity_id")
+        if pellet_entity and pellet_status_entity:
+            status_state = self.hass.states.get(pellet_status_entity)
+            pellet_status = status_state.state if status_state else None
+            pellet_climate = await self.adapter.read(pellet_entity)
+            pellet_is_heating = bool(pellet_climate and pellet_climate.hvac_mode == "heat")
+            decision = evaluate_pellet_interlock(
+                pellet_status=pellet_status,
+                pellet_selected=pellet_entity in selected,
+                pellet_climate_is_heating=pellet_is_heating,
+            )
+            if decision.action is InterlockAction.STOP_PELLET_AND_WAIT:
+                await self.controller.async_stop_sources(
+                    [pellet_entity], decision.reason, now=now
+                )
+                return
+            if decision.action is InterlockAction.WAIT_FOR_PELLET_OFF:
+                return
+            if decision.action is InterlockAction.BLOCK_PELLET_START:
+                selected = [entity_id for entity_id in selected if entity_id != pellet_entity]
+
         complete_mapping = all(
             s.climate_entity_id for s in (self.settings.heat_pump, self.settings.boiler) if s
         )

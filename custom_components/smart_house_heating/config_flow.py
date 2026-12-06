@@ -219,6 +219,7 @@ def schema(section: str, values: dict[str, Any]) -> vol.Schema:
         add("boiler_name", str)
         add("boiler_model", str, True)
         add("boiler_entity_id", entity("climate"), True)
+        add("pellet_status_entity_id", entity("sensor"), True)
         add("boiler_efficiency", number(0.1, 1.0, 0.01))
         add("gas_energy_kwh_m3", number(1, 20, 0.01))
         add("min_dwell_seconds", number(60, 7200, 1))
@@ -230,7 +231,7 @@ def schema(section: str, values: dict[str, Any]) -> vol.Schema:
 UI_GROUPS = {}
 BASIC_FIELDS = {
     "prices": ("electricity_price_entity_id", "gas_price_entity_id", "prices_all_in_confirmed"),
-    "sources": ("heat_pump_enabled", "heat_pump_entity_id", "boiler_enabled", "boiler_entity_id"),
+    "sources": ("heat_pump_enabled", "heat_pump_entity_id", "boiler_enabled", "boiler_entity_id", "pellet_status_entity_id"),
     "room": ("indoor_temperature_entity_id", "target_temperature", "setback_temperature"),
 }
 ADVANCED_FIELDS = {
@@ -975,7 +976,7 @@ class SmartHouseHeatingOptionsFlow(ScheduleFlowMixin, config_entries.OptionsFlow
             # Optional empty mappings omitted by the form must be removable.
             for key in {
                 "room": ["indoor_temperature_entity_id"],
-                "sources": ["heat_pump_entity_id", "boiler_entity_id"],
+                "sources": ["heat_pump_entity_id", "boiler_entity_id", "pellet_status_entity_id"],
                 "prices": ["electricity_price_entity_id", "gas_price_entity_id"],
                 "room_estimate": ["weather_entity_id"],
             }.get(section, []):
