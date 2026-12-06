@@ -553,11 +553,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
 
     async def _control(self, now):
         inside, updated = self.indoor()
-        timed_out = (
-            inside is None
-            or updated is None
-            or (now - updated).total_seconds() < -5
-        )
+        timed_out = inside is None or updated is None or (now - updated).total_seconds() < -5
         fallback = self._temperature_fallback(now)
         if timed_out and not fallback:
             await self.controller.async_stop_sources(
