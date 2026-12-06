@@ -42,9 +42,7 @@ class PelletFuel:
         if self.energy_kwh_per_kg <= 0:
             raise ValueError("Pellet energy content must be greater than zero")
         if not 0 < self.efficiency <= 1:
-            raise ValueError(
-                "Pellet stove efficiency must be above zero and at most one"
-            )
+            raise ValueError("Pellet stove efficiency must be above zero and at most one")
 
     @property
     def useful_heat_kwh_per_bag(self) -> float:
