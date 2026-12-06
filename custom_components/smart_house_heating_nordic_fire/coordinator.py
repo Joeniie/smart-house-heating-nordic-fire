@@ -509,9 +509,29 @@ class HeatingCoordinator(DataUpdateCoordinator):
         if not reason or reason == self._last_disarm_notification:
             return
         self._last_disarm_notification = reason
-        labels = {"manual_pause": "handmatig gepauzeerd", "manual_override": "een handmatige wijziging aan een thermostaat is gedetecteerd", "stale_prices": "de stroomprijsgegevens zijn verouderd", "invalid_gas_price": "de brandstofprijsgegevens zijn ongeldig", "entity_unavailable": "een gekoppelde thermostaat is niet beschikbaar", "unsafe_entity": "een thermostaat voldoet niet aan de veiligheidscontrole", "temperature_timeout_off": "de kamertemperatuurmeting is niet beschikbaar of verlopen", "temperature_fallback_blocked": "de temperatuur-noodstrategie kan niet veilig doorgaan", "invalid_temperature_limits": "de ingestelde temperatuurgrenzen zijn ongeldig", "invalid_device_targets": "een apparaatspecifieke doeltemperatuur is ongeldig", "command_not_acknowledged": "een thermostaat heeft een opdracht niet bevestigd", "control_error": "er is een fout opgetreden tijdens het aansturen", "unloaded": "de integratie wordt gestopt of herladen", "restart_recovery": "Home Assistant is herstart en de regeling blijft uit"}
+        labels = {
+            "manual_pause": "handmatig gepauzeerd",
+            "manual_override": "een handmatige wijziging aan een thermostaat is gedetecteerd",
+            "stale_prices": "de stroomprijsgegevens zijn verouderd",
+            "invalid_gas_price": "de brandstofprijsgegevens zijn ongeldig",
+            "entity_unavailable": "een gekoppelde thermostaat is niet beschikbaar",
+            "unsafe_entity": "een thermostaat voldoet niet aan de veiligheidscontrole",
+            "temperature_timeout_off": "de kamertemperatuurmeting is niet beschikbaar of verlopen",
+            "temperature_fallback_blocked": "de temperatuur-noodstrategie kan niet veilig doorgaan",
+            "invalid_temperature_limits": "de ingestelde temperatuurgrenzen zijn ongeldig",
+            "invalid_device_targets": "een apparaatspecifieke doeltemperatuur is ongeldig",
+            "command_not_acknowledged": "een thermostaat heeft een opdracht niet bevestigd",
+            "control_error": "er is een fout opgetreden tijdens het aansturen",
+            "unloaded": "de integratie wordt gestopt of herladen",
+            "restart_recovery": "Home Assistant is herstart en de regeling blijft uit",
+        }
         explanation = labels.get(reason, f"reden: {reason.replace('_', ' ')}")
-        persistent_notification.async_create(self.hass, f"De autonome verwarming voor {self.options['name']} is uitgeschakeld of gepauzeerd omdat {explanation}. Controleer de regelstatus voordat je de regeling opnieuw inschakelt.", title="Smart house heating — regeling gepauzeerd", notification_id=f"{DOMAIN}_{self.entry.entry_id}_control_paused")
+        persistent_notification.async_create(
+            self.hass,
+            f"De autonome verwarming voor {self.options['name']} is uitgeschakeld of gepauzeerd omdat {explanation}. Controleer de regelstatus voordat je de regeling opnieuw inschakelt.",
+            title="Smart house heating — regeling gepauzeerd",
+            notification_id=f"{DOMAIN}_{self.entry.entry_id}_control_paused",
+        )
 
     @callback
     def _publish_plan(self):
@@ -667,7 +687,18 @@ class HeatingCoordinator(DataUpdateCoordinator):
             indoor_temperature=inside,
             indoor_updated_at=updated,
             max_indoor_age_seconds=self.options["indoor_max_age_seconds"],
-            entity_target_temperatures={source.climate_entity_id: (slot.target_temperature if slot else self.settings.target_temperature) + (self.settings.heat_pump_temperature_offset if source.kind == "hp" else self.settings.boiler_temperature_offset) for source in self.settings.sources if source.climate_entity_id},
+            entity_target_temperatures={
+                source.climate_entity_id: (
+                    slot.target_temperature if slot else self.settings.target_temperature
+                )
+                + (
+                    self.settings.heat_pump_temperature_offset
+                    if source.kind == "hp"
+                    else self.settings.boiler_temperature_offset
+                )
+                for source in self.settings.sources
+                if source.climate_entity_id
+            },
             allow_stale_indoor=fallback,
             ignore_dwell=fallback,
         )

@@ -223,7 +223,13 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
     )
     pellet_mode = bool(options.get("pellet_status_entity_id") and settings.boiler)
     if not pellet_mode:
-        metric("gas_price", value("gas_price"), "EUR/m³", "estimated" if current and current.gas_estimated else "live", detail="gas_tariff_carried" if current and current.gas_estimated else "all_in_gas")
+        metric(
+            "gas_price",
+            value("gas_price"),
+            "EUR/m³",
+            "estimated" if current and current.gas_estimated else "live",
+            detail="gas_tariff_carried" if current and current.gas_estimated else "all_in_gas",
+        )
     metric(
         "outside_temperature",
         value("outside_temperature"),
@@ -286,10 +292,22 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
     ):
         metric(key, metric_value, unit, "profile", profile_section)
     if pellet_mode:
-        metric("pellet_bag_price_eur", options.get("pellet_bag_price_eur", 6.5), "EUR/15 kg", "profile", profile_section)
+        metric(
+            "pellet_bag_price_eur",
+            options.get("pellet_bag_price_eur", 6.5),
+            "EUR/15 kg",
+            "profile",
+            profile_section,
+        )
         metric("pellet_energy_kwh_kg", 4.8, "kWh/kg", "profile", profile_section)
     else:
-        metric("gas_energy_kwh_m3", settings.gas_energy_kwh_m3, "kWh/m³", "profile", profile_section)
+        metric(
+            "gas_energy_kwh_m3",
+            settings.gas_energy_kwh_m3,
+            "kWh/m³",
+            "profile",
+            profile_section,
+        )
     metric(
         "heat_loss_w_m2",
         settings.heat_loss_w_m2,

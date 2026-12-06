@@ -280,7 +280,9 @@ def test_source_model_is_optional_text_and_preserves_positional_arguments():
 def test_device_temperature_offsets_round_trip():
     from custom_components.smart_house_heating_nordic_fire.models import Settings
 
-    settings = Settings.from_mapping({"heat_pump_temperature_offset": 1.0, "boiler_temperature_offset": 0.0})
+    settings = Settings.from_mapping(
+        {"heat_pump_temperature_offset": 1.0, "boiler_temperature_offset": 0.0}
+    )
     restored = Settings.from_mapping(settings.to_mapping())
     assert restored.heat_pump_temperature_offset == 1.0
     assert restored.boiler_temperature_offset == 0.0
