@@ -1,10 +1,11 @@
 """Smart house heating custom integration."""
 
+import voluptuous as vol
+
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
-import voluptuous as vol
 
 from .const import DOMAIN, PLATFORMS
 
@@ -68,7 +69,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if other.entry_id == entry.entry_id:
                 continue
             data = {**other.data, **other.options}
-            if mapped & {data.get("heat_pump_entity_id"), data.get("boiler_entity_id") }:
+            if mapped & {data.get("heat_pump_entity_id"), data.get("boiler_entity_id")}:
                 raise ValueError(
                     "A climate entity is already mapped to another Smart house heating zone"
                 )
