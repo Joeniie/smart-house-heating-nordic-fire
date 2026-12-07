@@ -15,8 +15,8 @@ from zoneinfo import ZoneInfo
 from homeassistant.helpers import entity_registry as er
 
 from .const import DEFAULTS, DOMAIN
-from .models import Settings
 from .input_validation import mapping_report
+from .models import Settings
 from .planner import PlanSlot
 
 
