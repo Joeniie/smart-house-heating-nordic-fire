@@ -5,7 +5,8 @@ ROOT = Path(__file__).parents[1]
 
 def test_dashboard_exposes_persisted_settings_for_the_card():
     source = (ROOT / "custom_components/smart_house_heating_nordic_fire/dashboard.py").read_text()
-    assert '"settings": dict(coordinator.options)' in source
+    assert '"settings": {' in source
+    assert 'key in set(DEFAULTS) | set(Settings().to_mapping())' in source
 
 
 def test_card_has_settings_tab_and_save_action():
