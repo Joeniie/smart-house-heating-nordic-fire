@@ -14,7 +14,8 @@ from zoneinfo import ZoneInfo
 
 from homeassistant.helpers import entity_registry as er
 
-from .const import DOMAIN
+from .const import DEFAULTS, DOMAIN
+from .models import Settings
 from .input_validation import mapping_report
 from .planner import PlanSlot
 
@@ -363,7 +364,11 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
     return serializable(
         {
             "schema_version": 1,
-            "settings": dict(coordinator.options),
+            "settings": {
+                key: value
+                for key, value in coordinator.options.items()
+                if key in set(DEFAULTS) | set(Settings().to_mapping())
+            },
             "history": getattr(coordinator, "history", []),
             "daily_costs": getattr(coordinator, "cost_history", [])[-30:],
             "daily_cost_estimate": next(
