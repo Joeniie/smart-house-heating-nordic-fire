@@ -38,10 +38,17 @@ async def websocket_update_settings(hass, connection, msg):
         connection.send_error(msg["id"], "invalid_format", str(err)[:200])
         return
     # Keep the integration's original setup data intact; all edits live in options.
-    options = {**entry.options, **{key: value for key, value in validated.items() if key in allowed}}
-    hass.config_entries.async_update_entry(entry, title=validated.get("name", entry.title), options=options)
+    options = {
+        **entry.options,
+        **{key: value for key, value in validated.items() if key in allowed},
+    }
+    hass.config_entries.async_update_entry(
+        entry, title=validated.get("name", entry.title), options=options
+    )
     if not await hass.config_entries.async_reload(entry.entry_id):
-        connection.send_error(msg["id"], "unknown_error", "Instellingen opgeslagen, maar herladen is niet gelukt")
+        connection.send_error(
+            msg["id"], "unknown_error", "Instellingen opgeslagen, maar herladen is niet gelukt"
+        )
         return
     connection.send_result(msg["id"], {"ok": True})
 
