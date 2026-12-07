@@ -1,51 +1,65 @@
-# Smart House Heating – Nordic Fire
+# Slimme verwarming – Nordic Fire
 
-A personal Home Assistant adaptation of [Smart house heating](https://github.com/roelsroels/smart-house-heating), with additional Nordic Fire pellet-stove safety handling and pellet-fuel cost planning.
+Een persoonlijke Home Assistant-aanpassing van [Smart house heating](https://github.com/roelsroels/smart-house-heating), met aanvullende veiligheidsbewaking voor een Nordic Fire-pelletkachel en een berekening van pelletkosten.
 
-> **Upstream credit:** The original Smart House Heating project was created by [roelsroels](https://github.com/roelsroels). This repository builds on that project and retains its MIT license and copyright notice. The Nordic Fire-specific changes are maintained by Joeniie. This is an independent adaptation and is not an official release of, or endorsed by, the upstream maintainer.
+> **Oorspronkelijk project:** Smart House Heating is gemaakt door [roelsroels](https://github.com/roelsroels). Deze repository bouwt daarop voort en behoudt de oorspronkelijke MIT-licentie en auteursrechtvermelding. De Nordic Fire-aanpassingen worden door Joeniie onderhouden. Dit is een zelfstandige aanpassing en geen officiële uitgave of goedkeuring van de oorspronkelijke beheerder of Nordic Fire.
 
-## Beta release
+## Bèta
 
-Current beta: **0.3.3-beta.1**. This release is based on the feature branch that passed the repository's Tests, HACS/hassfest and Security GitHub Actions checks. The automated tests use Home Assistant 2026.11.3 and Python 3.14. The release has not been commissioned against a live Nordic Fire stove or a live Home Assistant installation; validate it in advice mode first.
+Huidige bèta: **0.3.4-beta.1**. Deze versie voegt een instellingenpagina aan de dashboardkaart toe. Instellingen worden door de integratie gevalideerd en daarna opgeslagen. Na opslaan wordt de zone opnieuw geladen; autonome regeling blijft uitgeschakeld totdat je die zelf weer inschakelt.
 
-## Installation with HACS
+De geautomatiseerde tests controleren de code, HACS en hassfest. De bèta is nog niet in een echte installatie met een live Nordic Fire-kachel in bedrijf getest. Begin daarom altijd in de adviesmodus.
 
-This repository uses its own Home Assistant integration domain: `smart_house_heating_nordic_fire`. It can therefore be installed alongside the upstream project without sharing the upstream integration's domain.
+## Installatie via HACS
 
-1. In Home Assistant, open **HACS → Integrations**.
-2. Open the menu and choose **Custom repositories**.
-3. Add `https://github.com/Joeniie/smart-house-heating-nordic-fire` with category **Integration**.
-4. Open the repository entry in HACS and select the beta release if your HACS version offers pre-releases. Otherwise, install the available release/tag from the repository.
-5. Restart Home Assistant, then add the integration under **Settings → Devices & services**.
+1. Open in Home Assistant **HACS → Integraties**.
+2. Open het menu en kies **Aangepaste repositories**.
+3. Voeg `https://github.com/Joeniie/smart-house-heating-nordic-fire` toe als type **Integratie**.
+4. Open de repository in HACS en kies de bèta/pre-release als jouw HACS-versie die optie aanbiedt.
+5. Herstart Home Assistant en voeg **Slimme verwarming – Nordic Fire** toe via **Instellingen → Apparaten & diensten**.
 
-## Intended installation and equipment
+## Apparatuur en entiteiten
 
-This adaptation is maintained around one Home Assistant installation and its heating equipment. The current intended setup includes:
+De huidige configuratie is bedoeld voor een Home Assistant-installatie met onder meer:
 
-- LG air conditioner as the heat-pump source
-- Nordic Fire Tjallmo pellet stove as a separate pellet source, exposed as `climate.pelletkachel`
-- Pellet status sensor: `sensor.pelletkachel_status`
+- Een LG-airco als warmtepompbron.
+- Een Nordic Fire Tjallmo-pelletkachel als afzonderlijke verwarmingsbron, bijvoorbeeld `climate.pelletkachel`.
+- De statusentiteit van de pelletkachel, bijvoorbeeld `sensor.pelletkachel_status`.
 
-Entity IDs are installation-specific; select the matching entities from your own Home Assistant instance during configuration. This repository is not presented as a manufacturer-supported or universally validated Nordic Fire integration.
+Entiteit-ID's verschillen per installatie. Kies tijdens de configuratie de juiste entiteiten uit jouw eigen Home Assistant.
 
-## Room-temperature handling
+## Instellingen via de dashboardkaart
 
-A stable room-temperature reading is valid even when its numeric value does not change for an extended period. An old Home Assistant `last_reported` timestamp is shown as a warning, not treated as proof that the temperature sensor is faulty. Unavailable, unknown, non-numeric or future-dated readings still block autonomous control.
+Het tabblad **Instellingen** groepeert de belangrijkste configuratie:
 
-## Pellet-stove safety interlock
+- Algemeen en regeling: adviesmodus/autonoom en gedrag bij ontbrekende kamertemperatuur.
+- Verwarmingsbronnen: airco, cv/pelletkachel, entiteiten, vermogens en temperatuurcorrecties.
+- Energieprijzen: prijsbron, sensoren, toeslagen en prijsgegevens.
+- Kamer en planning: temperatuurdoelen, kamermeting, weersbron en weekplanning.
+- Veiligheid en schakelen: temperatuurgrenzen, maximale ouderdom van metingen en minimale schakeltijd.
+- Geavanceerde aannames: velden voor prijsgegevens.
 
-The pellet status sensor is authoritative for pellet-stove readiness. Only an explicit `OFF` state permits the alternative heat source to start after the pellet stove has been stopped. `FINAL CLEANING` remains a shutdown phase and blocks the alternative source until the sensor actually reports `OFF`; elapsed time alone is never sufficient. Startup states must not trigger duplicate commands. `STAND-BY` is treated as ambiguous and is not equivalent to `OFF`. Unknown or unavailable status must not be interpreted as safe.
+De integratie valideert wijzigingen voordat ze worden opgeslagen. Na opslaan wordt de zone opnieuw geladen. De autonome regeling wordt daarbij niet automatisch ingeschakeld.
 
-## Pellet-fuel cost calculation
+## Veiligheid pelletkachel
 
-**Only the price per bag is configurable in Home Assistant.** The default is €6.50 per bag; change this amount in the integration settings to match what you pay.
+De statussensor van de pelletkachel is leidend voor de vrijgave van een alternatieve warmtebron. Alleen een expliciete status `OFF` geeft toestemming om de alternatieve bron te starten. `FINAL CLEANING` blijft een uitschakelfase en blokkeert de alternatieve bron totdat de sensor daadwerkelijk `OFF` meldt. `STAND-BY`, onbekende en niet-beschikbare statussen worden niet als veilig beschouwd.
 
-The calculation uses fixed assumptions of 15 kg per bag, 4.8 kWh of energy per kg and 90% stove efficiency. These values are not separate Home Assistant settings. With the default bag price of €6.50, the calculated cost is approximately €0.1003 per kWh of useful heat. The fixed values are assumptions for this installation, not universal product specifications.
+Een verstreken wachttijd is nooit voldoende bewijs dat de kachel uit is. Onbekende of niet-beschikbare statuswaarden mogen de veiligheidsblokkering niet opheffen.
 
-## Operating guidance
+## Pelletkosten
 
-Start by checking the integration in advice mode. Verify entity selection, price data and recommendations before considering any autonomous source switching. The code and CI tests do not replace commissioning and cautious validation on the actual heating equipment.
+De standaardberekening gebruikt een instelbare zakprijs. De huidige vaste aannames zijn 15 kg per zak, 4,8 kWh energie per kilogram en 90% rendement. Bij een zakprijs van € 6,50 komt dit neer op ongeveer € 0,1003 per kWh bruikbare warmte. De vaste aannames zijn geen universele productspecificaties.
 
-## License
+## Ingebruikname
 
-MIT License. See [LICENSE](LICENSE) for the retained upstream copyright notice and the adaptation attribution.
+1. Controleer alle gekoppelde entiteiten en prijsgegevens.
+2. Gebruik eerst de adviesmodus en vergelijk de aanbevelingen met de werkelijke situatie.
+3. Controleer de statussen van de pelletkachel, in het bijzonder `FINAL CLEANING` en `OFF`.
+4. Schakel autonome regeling alleen in nadat de configuratie en de veiligheidsstatussen aantoonbaar kloppen.
+
+Automatische tests en codecontroles vervangen geen praktijktest met de daadwerkelijke verwarmingsapparatuur.
+
+## Licentie
+
+MIT-licentie. Zie [LICENSE](LICENSE) voor de oorspronkelijke auteursrechtvermelding en licentievoorwaarden.

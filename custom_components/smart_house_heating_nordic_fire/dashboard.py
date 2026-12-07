@@ -363,6 +363,7 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
     return serializable(
         {
             "schema_version": 1,
+            "settings": dict(coordinator.options),
             "history": getattr(coordinator, "history", []),
             "daily_costs": getattr(coordinator, "cost_history", [])[-30:],
             "daily_cost_estimate": next(

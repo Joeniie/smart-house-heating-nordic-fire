@@ -1,10 +1,55 @@
 """Smart house heating custom integration."""
 
+from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
+import voluptuous as vol
 
 from .const import DOMAIN, PLATFORMS
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/update_settings",
+        vol.Required("entry_id"): str,
+        vol.Required("settings"): dict,
+    }
+)
+@websocket_api.async_response
+async def websocket_update_settings(hass, connection, msg):
+    """Validate and save settings submitted from the dashboard card."""
+    entry = hass.config_entries.async_get_entry(msg["entry_id"])
+    if entry is None or entry.domain != DOMAIN:
+        connection.send_error(msg["id"], "not_found", "Verwarmingszone niet gevonden")
+        return
+    from .config_flow import DEFAULTS, validate_config
+    from .models import Settings
+
+    allowed = set(DEFAULTS) | set(Settings().to_mapping())
+    patch = msg["settings"]
+    if not isinstance(patch, dict) or not patch or set(patch) - allowed:
+        connection.send_error(msg["id"], "invalid_format", "Ongeldige instellingen")
+        return
+    try:
+        candidate = {**entry.data, **entry.options, **patch}
+        validated = validate_config(candidate)
+    except (ValueError, TypeError, KeyError) as err:
+        connection.send_error(msg["id"], "invalid_format", str(err)[:200])
+        return
+    # Keep the integration's original setup data intact; all edits live in options.
+    options = {**entry.options, **{key: value for key, value in validated.items() if key in allowed}}
+    hass.config_entries.async_update_entry(entry, title=validated.get("name", entry.title), options=options)
+    if not await hass.config_entries.async_reload(entry.entry_id):
+        connection.send_error(msg["id"], "unknown_error", "Instellingen opgeslagen, maar herladen is niet gelukt")
+        return
+    connection.send_result(msg["id"], {"ok": True})
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Register the dashboard settings command once per Home Assistant instance."""
+    websocket_api.async_register_command(hass, websocket_update_settings)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -23,7 +68,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if other.entry_id == entry.entry_id:
                 continue
             data = {**other.data, **other.options}
-            if mapped & {data.get("heat_pump_entity_id"), data.get("boiler_entity_id")}:
+            if mapped & {data.get("heat_pump_entity_id"), data.get("boiler_entity_id") }:
                 raise ValueError(
                     "A climate entity is already mapped to another Smart house heating zone"
                 )
