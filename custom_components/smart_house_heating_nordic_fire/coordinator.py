@@ -563,17 +563,27 @@ class HeatingCoordinator(DataUpdateCoordinator):
             "gas": self._source_producing_heat(self.settings.boiler, "gas"),
         }
         costs = {}
-        if slot.strategy == "hp" and active["hp"] and slot.hp_hourly_cost is not None:
-            costs["hp"] = max(0.0, float(slot.hp_hourly_cost))
-        elif slot.strategy == "gas" and active["gas"] and slot.gas_hourly_cost is not None:
-            costs["gas"] = max(0.0, float(slot.gas_hourly_cost))
-        elif slot.strategy == "hybrid":
-            hp_kw = min(float(slot.heat_demand_kw), float(self.settings.heat_pump.capacity_kw))
-            gas_kw = max(0.0, float(slot.heat_demand_kw) - hp_kw)
-            if active["hp"] and hp_kw and slot.hp_heat_price is not None:
-                costs["hp"] = hp_kw * max(0.0, float(slot.hp_heat_price))
-            if active["gas"] and gas_kw and slot.gas_heat_price is not None:
-                costs["gas"] = gas_kw * max(0.0, float(slot.gas_heat_price))
+        demand = max(0.0, float(slot.heat_demand_kw))
+        hp_capacity = (
+            max(0.0, float(self.settings.heat_pump.capacity_kw))
+            if self.settings.heat_pump
+            else 0.0
+        )
+        # Attribute the estimate to the appliances that are actually heating,
+        # not to the source the planner recommends. This includes manual use.
+        if active["hp"] and active["gas"]:
+            hp_kw = min(demand, hp_capacity)
+            gas_kw = max(0.0, demand - hp_kw)
+        elif active["hp"]:
+            hp_kw, gas_kw = min(demand, hp_capacity), 0.0
+        elif active["gas"]:
+            hp_kw, gas_kw = 0.0, demand
+        else:
+            return
+        if hp_kw and slot.hp_heat_price is not None:
+            costs["hp"] = hp_kw * max(0.0, float(slot.hp_heat_price))
+        if gas_kw and slot.gas_heat_price is not None:
+            costs["gas"] = gas_kw * max(0.0, float(slot.gas_heat_price))
         if not costs:
             return
         local_now = now.astimezone(ZoneInfo(self.settings.timezone))
