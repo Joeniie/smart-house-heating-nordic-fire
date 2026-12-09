@@ -519,15 +519,38 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 self._notify_control_disabled(self.controller.reason or previous_reason)
             self._publish_plan()
 
-    async def _record_daily_cost(self, now):
-        """Accrue a modelled estimate while autonomous control is armed.
+    def _source_producing_heat(self, source, kind):
+        """Fail closed unless Home Assistant confirms that this source is heating."""
+        if not source or not source.climate_entity_id:
+            return False
+        state = self.hass.states.get(source.climate_entity_id)
+        if state is None or state.state in ("unknown", "unavailable", "off"):
+            return False
+        action = str(state.attributes.get("hvac_action", "")).lower()
+        if kind == "hp":
+            return action == "heating"
+        # Nordic Fire's separate status sensor is authoritative: do not accrue
+        # during OFF, standby, ignition, final cleaning, or unknown states.
+        status_id = self.options.get("pellet_status_entity_id")
+        status = self.hass.states.get(status_id) if status_id else None
+        if status is None:
+            return False
+        status_value = " ".join(str(status.state).strip().upper().replace("_", " ").split())
+        # The integration's Nordic Fire classifier recognizes WORK as the
+        # confirmed running/burning phase. STAND BY and FINAL CLEANING are not
+        # counted as heat production; unknown future values fail closed.
+        return state.state == "heat" and status_value == "WORK"
 
-        This is not a meter reading: it prorates the planner's estimated hourly
-        heat cost over elapsed minutes. Long gaps and paused control are excluded.
+    async def _record_daily_cost(self, now):
+        """Accrue estimated costs only while a linked appliance is producing heat.
+
+        Cost tracking is deliberately independent of autonomous-control state, so
+        manual operation is included too. It is not a meter reading: the planner's
+        estimated hourly cost is prorated over short, observed intervals only.
         """
         previous = self._cost_last_at
         self._cost_last_at = now
-        if previous is None or not self.controller.armed or not self.plan or not self.plan.slots:
+        if previous is None or not self.plan or not self.plan.slots:
             return
         seconds = (now - previous).total_seconds()
         if seconds <= 0 or seconds > 120:
@@ -535,20 +558,21 @@ class HeatingCoordinator(DataUpdateCoordinator):
         slot = next((item for item in self.plan.slots if item.start <= now < item.end), None)
         if slot is None:
             return
-        # Split hybrid heat demand by the actual modelled contribution of each
-        # source. hp_hourly_cost/gas_hourly_cost are whole-slot alternatives,
-        # not additive components, so summing both would double-count heat.
+        active = {
+            "hp": self._source_producing_heat(self.settings.heat_pump, "hp"),
+            "gas": self._source_producing_heat(self.settings.boiler, "gas"),
+        }
         costs = {}
-        if slot.strategy == "hp" and slot.hp_hourly_cost is not None:
+        if slot.strategy == "hp" and active["hp"] and slot.hp_hourly_cost is not None:
             costs["hp"] = max(0.0, float(slot.hp_hourly_cost))
-        elif slot.strategy == "gas" and slot.gas_hourly_cost is not None:
+        elif slot.strategy == "gas" and active["gas"] and slot.gas_hourly_cost is not None:
             costs["gas"] = max(0.0, float(slot.gas_hourly_cost))
         elif slot.strategy == "hybrid":
             hp_kw = min(float(slot.heat_demand_kw), float(self.settings.heat_pump.capacity_kw))
             gas_kw = max(0.0, float(slot.heat_demand_kw) - hp_kw)
-            if hp_kw and slot.hp_heat_price is not None:
+            if active["hp"] and hp_kw and slot.hp_heat_price is not None:
                 costs["hp"] = hp_kw * max(0.0, float(slot.hp_heat_price))
-            if gas_kw and slot.gas_heat_price is not None:
+            if active["gas"] and gas_kw and slot.gas_heat_price is not None:
                 costs["gas"] = gas_kw * max(0.0, float(slot.gas_heat_price))
         if not costs:
             return

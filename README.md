@@ -47,6 +47,10 @@ De statussensor van de pelletkachel is leidend voor de vrijgave van een alternat
 
 Een verstreken wachttijd is nooit voldoende bewijs dat de kachel uit is. Onbekende of niet-beschikbare statuswaarden mogen de veiligheidsblokkering niet opheffen.
 
+## Adviesweergave en kostenregistratie
+
+De hoofdweergave is adviesgericht; de autonome status en gereedheidscontrole nemen niet langer het bovenste deel van de kaart in. Kostenregistratie staat los van autonome regeling en telt alleen korte intervallen mee waarin een gekoppeld toestel aantoonbaar warmte produceert. Bij de pelletkachel is daarvoor de expliciete Nordic Fire-status `WORK` vereist; `STAND BY`, `FINAL CLEANING`, `OFF` en onbekende statussen worden niet geteld. De registratie blijft een modelraming op basis van de planning, geen meterstand.
+
 ## Pelletkosten
 
 De standaardberekening gebruikt een instelbare zakprijs. De huidige vaste aannames zijn 15 kg per zak, 4,8 kWh energie per kilogram en 90% rendement. Bij een zakprijs van € 6,50 komt dit neer op ongeveer € 0,1003 per kWh bruikbare warmte. De vaste aannames zijn geen universele productspecificaties.
