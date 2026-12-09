@@ -49,6 +49,8 @@ async def test_single_source_cost_is_prorated_for_elapsed_minute():
         start=start - timedelta(hours=1),
         end=start + timedelta(hours=1),
         strategy="gas",
+        heat_demand_kw=1.0,
+        gas_heat_price=0.30,
         gas_hourly_cost=0.30,
     )
     coordinator = SimpleNamespace(
