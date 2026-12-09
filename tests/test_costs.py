@@ -27,7 +27,9 @@ async def test_hybrid_cost_is_split_by_source_without_double_counting():
         controller=SimpleNamespace(armed=True),
         _source_producing_heat=lambda source, kind: True,
         plan=SimpleNamespace(slots=(slot,)),
-        settings=SimpleNamespace(timezone="UTC", heat_pump=SimpleNamespace(capacity_kw=3.0), boiler=SimpleNamespace()),
+        settings=SimpleNamespace(
+            timezone="UTC", heat_pump=SimpleNamespace(capacity_kw=3.0), boiler=SimpleNamespace()
+        ),
         cost_history=[],
         cost_store=SimpleNamespace(async_save=AsyncMock()),
     )
