@@ -25,8 +25,11 @@ async def test_hybrid_cost_is_split_by_source_without_double_counting():
     coordinator = SimpleNamespace(
         _cost_last_at=start,
         controller=SimpleNamespace(armed=True),
+        _source_producing_heat=lambda source, kind: True,
         plan=SimpleNamespace(slots=(slot,)),
-        settings=SimpleNamespace(timezone="UTC", heat_pump=SimpleNamespace(capacity_kw=3.0)),
+        settings=SimpleNamespace(
+            timezone="UTC", heat_pump=SimpleNamespace(capacity_kw=3.0), boiler=SimpleNamespace()
+        ),
         cost_history=[],
         cost_store=SimpleNamespace(async_save=AsyncMock()),
     )
@@ -46,13 +49,16 @@ async def test_single_source_cost_is_prorated_for_elapsed_minute():
         start=start - timedelta(hours=1),
         end=start + timedelta(hours=1),
         strategy="gas",
+        heat_demand_kw=1.0,
+        gas_heat_price=0.30,
         gas_hourly_cost=0.30,
     )
     coordinator = SimpleNamespace(
         _cost_last_at=start,
         controller=SimpleNamespace(armed=True),
+        _source_producing_heat=lambda source, kind: True,
         plan=SimpleNamespace(slots=(slot,)),
-        settings=SimpleNamespace(timezone="UTC"),
+        settings=SimpleNamespace(timezone="UTC", heat_pump=None, boiler=SimpleNamespace()),
         cost_history=[],
         cost_store=SimpleNamespace(async_save=AsyncMock()),
     )

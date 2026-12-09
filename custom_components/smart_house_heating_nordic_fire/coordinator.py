@@ -519,15 +519,38 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 self._notify_control_disabled(self.controller.reason or previous_reason)
             self._publish_plan()
 
-    async def _record_daily_cost(self, now):
-        """Accrue a modelled estimate while autonomous control is armed.
+    def _source_producing_heat(self, source, kind):
+        """Fail closed unless Home Assistant confirms that this source is heating."""
+        if not source or not source.climate_entity_id:
+            return False
+        state = self.hass.states.get(source.climate_entity_id)
+        if state is None or state.state in ("unknown", "unavailable", "off"):
+            return False
+        action = str(state.attributes.get("hvac_action", "")).lower()
+        if kind == "hp":
+            return action == "heating"
+        # Nordic Fire's separate status sensor is authoritative: do not accrue
+        # during OFF, standby, ignition, final cleaning, or unknown states.
+        status_id = self.options.get("pellet_status_entity_id")
+        status = self.hass.states.get(status_id) if status_id else None
+        if status is None:
+            return False
+        status_value = " ".join(str(status.state).strip().upper().replace("_", " ").split())
+        # The integration's Nordic Fire classifier recognizes WORK as the
+        # confirmed running/burning phase. STAND BY and FINAL CLEANING are not
+        # counted as heat production; unknown future values fail closed.
+        return state.state == "heat" and status_value == "WORK"
 
-        This is not a meter reading: it prorates the planner's estimated hourly
-        heat cost over elapsed minutes. Long gaps and paused control are excluded.
+    async def _record_daily_cost(self, now):
+        """Accrue estimated costs only while a linked appliance is producing heat.
+
+        Cost tracking is deliberately independent of autonomous-control state, so
+        manual operation is included too. It is not a meter reading: the planner's
+        estimated hourly cost is prorated over short, observed intervals only.
         """
         previous = self._cost_last_at
         self._cost_last_at = now
-        if previous is None or not self.controller.armed or not self.plan or not self.plan.slots:
+        if previous is None or not self.plan or not self.plan.slots:
             return
         seconds = (now - previous).total_seconds()
         if seconds <= 0 or seconds > 120:
@@ -535,21 +558,30 @@ class HeatingCoordinator(DataUpdateCoordinator):
         slot = next((item for item in self.plan.slots if item.start <= now < item.end), None)
         if slot is None:
             return
-        # Split hybrid heat demand by the actual modelled contribution of each
-        # source. hp_hourly_cost/gas_hourly_cost are whole-slot alternatives,
-        # not additive components, so summing both would double-count heat.
+        active = {
+            "hp": self._source_producing_heat(self.settings.heat_pump, "hp"),
+            "gas": self._source_producing_heat(self.settings.boiler, "gas"),
+        }
         costs = {}
-        if slot.strategy == "hp" and slot.hp_hourly_cost is not None:
-            costs["hp"] = max(0.0, float(slot.hp_hourly_cost))
-        elif slot.strategy == "gas" and slot.gas_hourly_cost is not None:
-            costs["gas"] = max(0.0, float(slot.gas_hourly_cost))
-        elif slot.strategy == "hybrid":
-            hp_kw = min(float(slot.heat_demand_kw), float(self.settings.heat_pump.capacity_kw))
-            gas_kw = max(0.0, float(slot.heat_demand_kw) - hp_kw)
-            if hp_kw and slot.hp_heat_price is not None:
-                costs["hp"] = hp_kw * max(0.0, float(slot.hp_heat_price))
-            if gas_kw and slot.gas_heat_price is not None:
-                costs["gas"] = gas_kw * max(0.0, float(slot.gas_heat_price))
+        demand = max(0.0, float(slot.heat_demand_kw))
+        hp_capacity = (
+            max(0.0, float(self.settings.heat_pump.capacity_kw)) if self.settings.heat_pump else 0.0
+        )
+        # Attribute the estimate to the appliances that are actually heating,
+        # not to the source the planner recommends. This includes manual use.
+        if active["hp"] and active["gas"]:
+            hp_kw = min(demand, hp_capacity)
+            gas_kw = max(0.0, demand - hp_kw)
+        elif active["hp"]:
+            hp_kw, gas_kw = min(demand, hp_capacity), 0.0
+        elif active["gas"]:
+            hp_kw, gas_kw = 0.0, demand
+        else:
+            return
+        if hp_kw and slot.hp_heat_price is not None:
+            costs["hp"] = hp_kw * max(0.0, float(slot.hp_heat_price))
+        if gas_kw and slot.gas_heat_price is not None:
+            costs["gas"] = gas_kw * max(0.0, float(slot.gas_heat_price))
         if not costs:
             return
         local_now = now.astimezone(ZoneInfo(self.settings.timezone))
@@ -608,7 +640,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
             if "expected_hvac_mode" in failure:
                 detail += (
                     f"\nVerwacht: modus {failure.get('expected_hvac_mode')}, "
-                    f"temperatuur {failure.get('expected_temperature')} °C"
+                    f"temperatuur {failure.get('expected_temperature')} Â°C"
                     f"\nTeruggelezen: modus {failure.get('observed_hvac_mode')}, "
                     f"temperatuur {failure.get('observed_temperature')} {failure.get('temperature_unit') or ''}"
                     f"\nBeschikbaar: {failure.get('available')}"
@@ -621,7 +653,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
         persistent_notification.async_create(
             self.hass,
             f"De autonome verwarming voor {self.options['name']} is uitgeschakeld of gepauzeerd omdat {explanation}.{detail}\n\nControleer de regelstatus voordat je de regeling opnieuw inschakelt.",
-            title="Smart house heating — regeling gepauzeerd",
+            title="Smart house heating â regeling gepauzeerd",
             notification_id=f"{DOMAIN}_{self.entry.entry_id}_control_paused",
         )
 
@@ -807,7 +839,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
             or self.options.get("autonomous_confirmed") is not True
         ):
             raise HomeAssistantError(
-                "Choose Autonomous heating under Configure → Heating mode and acknowledge what it can change before enabling it."
+                "Choose Autonomous heating under Configure â Heating mode and acknowledge what it can change before enabling it."
             )
         # Rebuild from current states, then inspect every target without actions.
         async with self._tick_lock:
@@ -833,7 +865,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
             persistent_notification.async_create(
                 self.hass,
                 f"Autonomous heating is enabled for {self.options['name']}. Smart house heating may start/stop mapped heating sources and change their target temperatures to follow the plan. Manual changes pause control. Connected heating sources may affect other rooms.",
-                title="Smart house heating — autonomous control",
+                title="Smart house heating â autonomous control",
                 notification_id=f"{DOMAIN}_{self.entry.entry_id}_autonomous",
             )
 
@@ -852,7 +884,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
         results.append(
             "Room temperature: "
             + (
-                f"{inside:g} °C read successfully."
+                f"{inside:g} Â°C read successfully."
                 if inside is not None
                 else "unavailable. Select a readable Celsius sensor or measured climate temperature."
             )
