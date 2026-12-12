@@ -399,8 +399,16 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 if self.last_error == "invalid_local_prices":
                     self.last_error = self._provider_error
             except ValueError, TypeError, KeyError:
+                # Never keep planning or controlling from the last good local
+                # price snapshot after its source becomes invalid or unavailable.
+                self.forecast = replace(
+                    self.forecast,
+                    electricity=(),
+                    gas=(),
+                    prices_fetched_at=datetime.min.replace(tzinfo=UTC),
+                )
                 self.last_error = "invalid_local_prices"
-        if self._closing:
+        if getattr(self, "_closing", False):
             return
         inside, updated = self.indoor()
         reported_at = updated.isoformat() if updated else None

@@ -181,6 +181,7 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
         inside_origin = inputs["origin"]
         inside_detail = {
             "live": "indoor_sensor",
+            "measured": "indoor_sensor",
             "input": "advisory_temperature",
             "estimated": "indoor_sensor_stale",
         }[inside_origin]
