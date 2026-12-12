@@ -48,7 +48,7 @@ def finite(value):
         return None
     try:
         result = float(value)
-    except ValueError, TypeError, OverflowError:
+    except (ValueError, TypeError, OverflowError):
         return None
     return result if math.isfinite(result) else None
 
@@ -233,16 +233,20 @@ class HeatingCoordinator(DataUpdateCoordinator):
         self._unsubscribers.append(
             async_track_time_interval(self.hass, self.async_tick, timedelta(minutes=1))
         )
-        watched = self.mapped_entities + [DESIRED_TEMPERATURE_ENTITY] + [
-            self.options.get(key)
-            for key in (
-                "indoor_temperature_entity_id",
-                "electricity_price_entity_id",
-                "gas_price_entity_id",
-                "pellet_status_entity_id",
-                "weather_entity_id",
-            )
-        ]
+        watched = (
+            self.mapped_entities
+            + [DESIRED_TEMPERATURE_ENTITY]
+            + [
+                self.options.get(key)
+                for key in (
+                    "indoor_temperature_entity_id",
+                    "electricity_price_entity_id",
+                    "gas_price_entity_id",
+                    "pellet_status_entity_id",
+                    "weather_entity_id",
+                )
+            ]
+        )
         watched = [entity_id for entity_id in watched if entity_id]
         if watched:
             self._unsubscribers.append(
@@ -292,7 +296,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 gas_points = self._local_gas(now, options)
                 if self.last_error == "invalid_gas_price":
                     self.last_error = self._provider_error
-            except ValueError, TypeError, KeyError:
+            except (ValueError, TypeError, KeyError):
                 self.last_error = "invalid_gas_price"
         return Forecast(tuple(points), gas_points, tuple(weather), updated, weather_fetched_at)
 
@@ -394,18 +398,19 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 )
                 if self.last_error == "invalid_local_prices":
                     self.last_error = self._provider_error
-            except ValueError, TypeError, KeyError:
-                self.forecast = replace(self.forecast, electricity=(), gas=())
+            except (ValueError, TypeError, KeyError):
                 self.last_error = "invalid_local_prices"
-        inside, reported_at = self.indoor()
-        origin = "live"
-        if inside is None:
-            inside = self.options["inside_temperature"]
-            reported_at = None
-            origin = "input"
-        elif reported_at is None or (now - reported_at).total_seconds() < -5:
-            # Home Assistant's last_reported timestamp may remain unchanged
-            # while a numeric sensor value is stable. Age alone is not proof
+        if self._closing:
+            return
+        inside, updated = self.indoor()
+        reported_at = updated.isoformat() if updated else None
+        origin = "measured"
+        if (
+            updated
+            and now - updated > timedelta(minutes=self.settings.max_data_age_minutes)
+            or updated and updated > now + timedelta(minutes=5)
+        ):
+            # A timestamp too old or in the future indicates
             # that the room measurement is stale; only a future timestamp is
             # invalid. Missing timestamps remain estimated.
             origin = "estimated"
@@ -426,8 +431,8 @@ class HeatingCoordinator(DataUpdateCoordinator):
             "generated_at": now,
         }
         pellet_cost = (
-            PelletFuel(
-                price_per_bag_eur=float(self.options["pellet_bag_price_eur"])
+            PelletFuel.from_options(self.options).cost_per_useful_kwh(
+                finite(self.hass.states.get(self.options["pellet_status_entity_id"]).attributes.get("fuel_price_eur"))
             ).cost_per_useful_kwh
             if self.options.get("pellet_status_entity_id") and self.settings.boiler
             else None
