@@ -202,11 +202,10 @@ def test_weekly_overnight_schedule_and_minute_boundaries():
     )
 
 
-def test_current_slot_uses_live_target_override_and_keeps_future_schedule():
+def test_manual_target_override_persists_across_future_hours():
     settings = replace(Settings(), schedule=(ScheduleWindow((2,), "15:15", "17:00", 21),))
     result = build_plan(settings, forecast(), NOW, 19, current_target=22)
-    assert result.slots[0].target_temperature == 22
-    assert result.slots[1].target_temperature == 21
+    assert all(slot.target_temperature == 22 for slot in result.slots)
 
 
 def test_current_slot_uses_current_schedule_minute():

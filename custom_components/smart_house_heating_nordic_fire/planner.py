@@ -228,9 +228,12 @@ def build_plan(
             electricity + settings.electricity_surcharge if electricity is not None else None
         )
         gas = gas + settings.gas_surcharge if gas is not None else None
+        # A manually selected comfort target remains in force for the whole
+        # forecast until the helper is changed again. Weekly schedule values
+        # apply only when no manual target is available.
         target = (
             current_target
-            if index == 0 and current_target is not None
+            if current_target is not None
             else temperature_at(settings, now if index == 0 else slot_start)
         )
         result = compute_snapshot(
