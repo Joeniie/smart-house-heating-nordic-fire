@@ -1,7 +1,7 @@
 """Integration constants."""
 
 DOMAIN = "smart_house_heating_nordic_fire"
-VERSION = "0.2.0"
+VERSION = "0.4.0-beta.4"
 PLATFORMS = ["sensor", "switch"]
 DEFAULTS = {
     "price_format": "custom",  # Preserve existing explicit mappings until users opt into detection.
