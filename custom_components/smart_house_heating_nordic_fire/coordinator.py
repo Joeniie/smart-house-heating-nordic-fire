@@ -49,7 +49,7 @@ def finite(value):
         return None
     try:
         result = float(value)
-    except (ValueError, TypeError, OverflowError):
+    except ValueError, TypeError, OverflowError:
         return None
     return result if math.isfinite(result) else None
 
@@ -223,7 +223,11 @@ class HeatingCoordinator(DataUpdateCoordinator):
         costs = await self.cost_store.async_load()
         if isinstance(costs, list):
             self.cost_history = sorted(
-                [item for item in costs if isinstance(item, dict) and isinstance(item.get("date"), str)],
+                [
+                    item
+                    for item in costs
+                    if isinstance(item, dict) and isinstance(item.get("date"), str)
+                ],
                 key=lambda item: item["date"],
             )[-30:]
         self._cost_last_at = datetime.now(UTC)
@@ -307,7 +311,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 gas_points = self._local_gas(now, options)
                 if self.last_error == "invalid_gas_price":
                     self.last_error = self._provider_error
-            except (ValueError, TypeError, KeyError):
+            except ValueError, TypeError, KeyError:
                 self.last_error = "invalid_gas_price"
         return Forecast(tuple(points), gas_points, tuple(weather), updated, weather_fetched_at)
 
@@ -409,7 +413,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 )
                 if self.last_error == "invalid_local_prices":
                     self.last_error = self._provider_error
-            except (ValueError, TypeError, KeyError):
+            except ValueError, TypeError, KeyError:
                 # Never keep planning or controlling from the last good local
                 # price snapshot after its source becomes invalid or unavailable.
                 self.forecast = replace(
