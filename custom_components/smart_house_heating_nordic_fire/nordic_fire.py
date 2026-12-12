@@ -19,6 +19,7 @@ class PelletPhase(StrEnum):
     RUNNING = "running"
     STANDBY = "standby"
     SHUTTING_DOWN = "shutting_down"
+    ALARM = "alarm"
     UNKNOWN = "unknown"
 
 
@@ -63,6 +64,8 @@ def classify_status(value: str | None) -> PelletStatus:
         phase = PelletPhase.STANDBY
     elif normalized == "FINAL CLEANING":
         phase = PelletPhase.SHUTTING_DOWN
+    elif normalized == "ALARM":
+        phase = PelletPhase.ALARM
     else:
         phase = PelletPhase.UNKNOWN
 
