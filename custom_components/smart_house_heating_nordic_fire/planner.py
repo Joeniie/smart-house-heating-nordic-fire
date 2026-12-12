@@ -178,6 +178,7 @@ def build_plan(
     now: datetime,
     inside_temperature: float,
     pellet_cost_per_useful_kwh: float | None = None,
+    current_target: float | None = None,
 ) -> Plan:
     """Return at most 24 contiguous covered hours, refreshing the current target.
 
@@ -190,6 +191,10 @@ def build_plan(
         raise ValueError("now must include a timezone")
     now = now.astimezone(UTC)
     inside = finite_number(inside_temperature, "inside_temperature")
+    if current_target is not None:
+        current_target = finite_number(current_target, "current_target")
+        if not 5 <= current_target <= 30:
+            raise ValueError("current_target must be between 5 and 30 Celsius")
     if not -20 <= inside <= 60:
         return Plan((), "invalid_inside_temperature", now)
     max_age = timedelta(minutes=settings.max_data_age_minutes)
@@ -223,7 +228,11 @@ def build_plan(
             electricity + settings.electricity_surcharge if electricity is not None else None
         )
         gas = gas + settings.gas_surcharge if gas is not None else None
-        target = temperature_at(settings, now if index == 0 else slot_start)
+        target = (
+            current_target
+            if index == 0 and current_target is not None
+            else temperature_at(settings, now if index == 0 else slot_start)
+        )
         result = compute_snapshot(
             settings,
             electricity,

@@ -39,6 +39,7 @@ from .providers import async_fetch_forecast, fetch_energyzero, fetch_weather
 from .readiness import control_readiness
 
 _LOGGER = logging.getLogger(__name__)
+DESIRED_TEMPERATURE_ENTITY = "input_number.gewenste_kamertemperatuur"
 
 
 def finite(value):
@@ -232,7 +233,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
         self._unsubscribers.append(
             async_track_time_interval(self.hass, self.async_tick, timedelta(minutes=1))
         )
-        watched = self.mapped_entities + [
+        watched = self.mapped_entities + [DESIRED_TEMPERATURE_ENTITY] + [
             self.options.get(key)
             for key in (
                 "indoor_temperature_entity_id",
@@ -408,10 +409,18 @@ class HeatingCoordinator(DataUpdateCoordinator):
             # that the room measurement is stale; only a future timestamp is
             # invalid. Missing timestamps remain estimated.
             origin = "estimated"
-        # Preserve the input used by this exact calculation. An entity can
-        # report again before the frontend reads the resulting plan attributes.
+        desired_state = self.hass.states.get(DESIRED_TEMPERATURE_ENTITY)
+        desired_target = (
+            finite(desired_state.state)
+            if desired_state and desired_state.state not in ("unknown", "unavailable")
+            else None
+        )
+        if desired_target is not None and not 5 <= desired_target <= 30:
+            desired_target = None
+        # Preserve the exact inputs used for this advice calculation.
         self.planning_inputs = {
             "inside_temperature": inside,
+            "desired_temperature": desired_target,
             "reported_at": reported_at,
             "origin": origin,
             "generated_at": now,
@@ -429,6 +438,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
             now,
             inside,
             pellet_cost_per_useful_kwh=pellet_cost,
+            current_target=desired_target,
         )
         if self.plan.slots:
             self.last_advice = self.plan
@@ -453,6 +463,12 @@ class HeatingCoordinator(DataUpdateCoordinator):
 
     async def async_state_changed(self, event):
         if self._closing:
+            return
+        # A comfort setpoint change updates the recommendation only. In
+        # particular, do not enter async_tick/_control from this event.
+        if event.data.get("entity_id") == DESIRED_TEMPERATURE_ENTITY:
+            await self._rebuild(datetime.now(UTC))
+            self._publish_plan()
             return
         if (
             event.data["entity_id"] in self.mapped_entities

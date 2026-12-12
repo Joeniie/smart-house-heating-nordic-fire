@@ -407,6 +407,19 @@ async def test_far_future_fetch_timestamp_fails_closed_without_dashboard_overflo
     assert not commands
 
 
+async def test_desired_temperature_change_refreshes_advice_without_device_commands(environment):
+    hass, coordinator, commands, _, _ = environment
+    hass.states.async_set("input_number.gewenste_kamertemperatuur", "21")
+    before = len(commands)
+    with patch.object(coordinator.controller, "async_cycle", AsyncMock()) as control:
+        await coordinator.async_state_changed(
+            SimpleNamespace(data={"entity_id": "input_number.gewenste_kamertemperatuur"})
+        )
+        control.assert_not_awaited()
+    assert coordinator.plan.slots[0].target_temperature == 21
+    assert len(commands) == before
+
+
 async def test_boot_with_late_prices_keeps_weather_and_recovers_without_reload(environment):
     hass, coordinator, commands, store, now = environment
     weather = coordinator.forecast.weather
