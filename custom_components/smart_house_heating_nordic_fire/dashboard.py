@@ -289,13 +289,9 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
             else None,
             "%",
         ),
+        ("gas_energy_kwh_m3", settings.gas_energy_kwh_m3, "kWh/m³"),
     ):
         metric(key, metric_value, unit, "profile", profile_section)
-    if pellet_mode:
-        metric("pellet_bag_price_eur", options.get("pellet_bag_price_eur", 6.5), "EUR/15 kg", "profile", profile_section)
-        metric("pellet_energy_kwh_kg", 4.8, "kWh/kg", "profile", profile_section)
-    else:
-        metric("gas_energy_kwh_m3", settings.gas_energy_kwh_m3, "kWh/m³", "profile", profile_section)
     metric(
         "heat_loss_w_m2",
         settings.heat_loss_w_m2,
