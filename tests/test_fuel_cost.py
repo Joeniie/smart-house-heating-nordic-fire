@@ -20,6 +20,18 @@ def test_user_pellet_parameters_give_expected_useful_heat_cost():
     assert pellet.cost_per_useful_kwh == pytest.approx(0.1003086419753)
 
 
+def test_pellet_fuel_from_options_uses_configured_bag_price():
+    pellet = PelletFuel.from_options({"pellet_bag_price_eur": 7.25})
+    assert pellet.price_per_bag_eur == 7.25
+    assert pellet.bag_weight_kg == 15.0
+    assert pellet.energy_kwh_per_kg == 4.8
+    assert pellet.efficiency == 0.90
+
+
+def test_pellet_fuel_from_options_uses_safe_defaults():
+    assert PelletFuel.from_options({}) == PelletFuel()
+
+
 def test_heat_pump_cost_uses_electricity_price_divided_by_cop():
     assert heat_pump_cost_per_useful_kwh(0.30, 3.0) == pytest.approx(0.10)
 
