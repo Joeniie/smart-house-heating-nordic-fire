@@ -412,16 +412,14 @@ class HeatingCoordinator(DataUpdateCoordinator):
             return
         inside, updated = self.indoor()
         reported_at = updated.isoformat() if updated else None
-        origin = "measured"
-        if (
-            updated
-            and now - updated > timedelta(minutes=self.settings.max_data_age_minutes)
-            or updated
-            and updated > now + timedelta(minutes=5)
-        ):
-            # A timestamp too old or in the future indicates
-            # that the room measurement is stale; only a future timestamp is
-            # invalid. Missing timestamps remain estimated.
+        origin = "live"
+        if inside is None:
+            inside = finite(self.options.get("inside_temperature"))
+            if inside is not None:
+                origin = "input"
+        if updated and updated > now + timedelta(minutes=5):
+            # A future timestamp is invalid. An old last_reported timestamp
+            # alone does not mean a stable numeric sensor reading is stale.
             origin = "estimated"
         desired_state = self.hass.states.get(DESIRED_TEMPERATURE_ENTITY)
         desired_target = (
