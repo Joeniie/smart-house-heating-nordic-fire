@@ -19,9 +19,7 @@ async def test_daily_costs_are_recorded_when_autonomous_control_is_not_armed():
         gas_hourly_cost=0.50,
     )
     plan = SimpleNamespace(slots=(slot,))
-    hp_state = SimpleNamespace(
-        state="heat", attributes={"hvac_action": "heating"}
-    )
+    hp_state = SimpleNamespace(state="heat", attributes={"hvac_action": "heating"})
     states = {"climate.airco": hp_state}
     coordinator = object.__new__(HeatingCoordinator)
     coordinator._cost_last_at = now - timedelta(minutes=1)
