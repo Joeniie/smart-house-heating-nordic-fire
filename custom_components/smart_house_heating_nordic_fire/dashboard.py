@@ -35,7 +35,7 @@ def _number(value: Any) -> float | None:
         return None
     try:
         result = float(value)
-    except ValueError, TypeError, OverflowError:
+    except (ValueError, TypeError, OverflowError):
         return None
     return result if math.isfinite(result) else None
 
@@ -383,6 +383,24 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
             else None,
             "advisory_metrics": _cached_metrics(coordinator, metrics, now),
             "zone_name": options["name"],
+            "settings": {
+                key: options[key]
+                for key in (
+                    "name", "control_mode", "autonomous_confirmed",
+                    "temperature_timeout_action", "heat_pump_enabled",
+                    "heat_pump_name", "heat_pump_model", "heat_pump_entity_id",
+                    "heat_pump_capacity_kw", "cop_correction",
+                    "boiler_enabled", "boiler_name", "boiler_model",
+                    "boiler_entity_id", "pellet_status_entity_id",
+                    "pellet_bag_price_eur", "boiler_efficiency",
+                    "electricity_price_entity_id", "gas_price_entity_id",
+                    "electricity_surcharge", "gas_surcharge",
+                    "target_temperature", "setback_temperature", "room_area_m2",
+                    "timezone", "schedule", "min_temperature", "max_temperature",
+                    "indoor_max_age_seconds", "min_dwell_seconds",
+                )
+                if key in options
+            },
             "timezone": settings.timezone,
             "status": status,
             "generated_at": plan.generated_at if plan else None,

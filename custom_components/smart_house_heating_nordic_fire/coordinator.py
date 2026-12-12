@@ -48,7 +48,7 @@ def finite(value):
         return None
     try:
         result = float(value)
-    except ValueError, TypeError, OverflowError:
+    except (ValueError, TypeError, OverflowError):
         return None
     return result if math.isfinite(result) else None
 
@@ -210,12 +210,22 @@ class HeatingCoordinator(DataUpdateCoordinator):
         self.last_advice_inputs = None
         self.history = []
         self.history_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.history")
+        self.cost_history = []
+        self.cost_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.daily_costs")
+        self._cost_last_at = None
         self._test_entities = set()
         self._test_task = None
 
     async def async_initialize(self):
         journal = await self.store.async_load()
         history = await self.history_store.async_load()
+        costs = await self.cost_store.async_load()
+        if isinstance(costs, list):
+            self.cost_history = sorted(
+                [item for item in costs if isinstance(item, dict) and isinstance(item.get("date"), str)],
+                key=lambda item: item["date"],
+            )[-30:]
+        self._cost_last_at = datetime.now(UTC)
         if isinstance(history, list):
             self.history = [item for item in history if isinstance(item, dict)][-3:]
         self.controller = SafeController(
@@ -296,7 +306,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 gas_points = self._local_gas(now, options)
                 if self.last_error == "invalid_gas_price":
                     self.last_error = self._provider_error
-            except ValueError, TypeError, KeyError:
+            except (ValueError, TypeError, KeyError):
                 self.last_error = "invalid_gas_price"
         return Forecast(tuple(points), gas_points, tuple(weather), updated, weather_fetched_at)
 
@@ -398,7 +408,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 )
                 if self.last_error == "invalid_local_prices":
                     self.last_error = self._provider_error
-            except ValueError, TypeError, KeyError:
+            except (ValueError, TypeError, KeyError):
                 # Never keep planning or controlling from the last good local
                 # price snapshot after its source becomes invalid or unavailable.
                 self.forecast = replace(
@@ -528,7 +538,76 @@ class HeatingCoordinator(DataUpdateCoordinator):
                     await self.controller.async_recover(now=now)
             else:
                 await self._control(now)
+            # Cost accounting observes real source activity and is deliberately
+            # independent of autonomous-control readiness/armed state.
+            await self._record_daily_cost(now)
             self._publish_plan()
+
+    async def _record_daily_cost(self, now):
+        """Accrue estimated costs for sources that are actually heating.
+
+        Autonomous control is not a prerequisite: manually operated sources and
+        advice-only operation are included. Rates come from the current planner
+        model, so this remains an estimate rather than a meter reading.
+        """
+        previous = self._cost_last_at
+        self._cost_last_at = now
+        if previous is None:
+            return
+        seconds = (now - previous).total_seconds()
+        if seconds <= 0 or seconds > 120:
+            return
+        plan = self.plan if self.plan and self.plan.slots else self.last_advice
+        if not plan or not plan.slots:
+            return
+        slot = next((item for item in plan.slots if item.start <= now < item.end), None)
+        if slot is None:
+            return
+
+        active = {}
+        for source in self.settings.sources:
+            entity_id = source.climate_entity_id
+            state = self.hass.states.get(entity_id) if entity_id else None
+            if state is None or state.state in ("off", "unknown", "unavailable"):
+                continue
+            action = state.attributes.get("hvac_action")
+            if action == "heating":
+                active[source.kind] = True
+            elif source.kind == "gas" and self.options.get("pellet_status_entity_id"):
+                pellet_status = self.hass.states.get(self.options["pellet_status_entity_id"])
+                if pellet_status and str(pellet_status.state).upper() in {"RUNNING", "HEATING"}:
+                    active[source.kind] = True
+        if not active:
+            return
+
+        rates = {}
+        if active.get("hp") and slot.hp_hourly_cost is not None:
+            rates["hp"] = max(0.0, float(slot.hp_hourly_cost))
+        if active.get("gas") and slot.gas_hourly_cost is not None:
+            rates["gas"] = max(0.0, float(slot.gas_hourly_cost))
+        if not rates:
+            return
+
+        day = now.astimezone(ZoneInfo(self.settings.timezone)).date().isoformat()
+        record = next((item for item in self.cost_history if item.get("date") == day), None)
+        if record is None:
+            record = {
+                "date": day,
+                "total_eur": 0.0,
+                "sources": {"hp": 0.0, "gas": 0.0},
+                "basis": "estimated_observed_activity",
+            }
+            self.cost_history.append(record)
+        fraction = seconds / 3600
+        for source, hourly in rates.items():
+            amount = hourly * fraction
+            record["sources"][source] = round(float(record["sources"].get(source, 0)) + amount, 5)
+            record["total_eur"] = round(float(record.get("total_eur", 0)) + amount, 5)
+        self.cost_history = sorted(self.cost_history, key=lambda item: item.get("date", ""))[-30:]
+        try:
+            await self.cost_store.async_save(self.cost_history)
+        except OSError:
+            _LOGGER.warning("Could not save estimated daily heating costs")
 
     @callback
     def _publish_plan(self):

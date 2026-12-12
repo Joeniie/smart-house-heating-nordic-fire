@@ -5,6 +5,8 @@ const HOUR = 3600000;
 const CONFIG_KEYS = new Set(["type", "entity", "title", "show_control", "control_entity"]);
 const TEXT = {
   en: {
+    settings: "Settings", settingsTitle: "Heating settings", settingsIntro: "Manage heating sources, energy prices, schedules and safety settings in the integration configuration.", openSettings: "Open integration settings",
+    settings: "Settings", settingsTitle: "Heating settings", saveSettings: "Save settings", savingSettings: "Saving…", settingsSaved: "Settings saved. The integration is restarting safely.", settingsError: "Could not save settings. Check the values and try again.", settingsIntro: "Changes are validated by the integration. Saving reloads the zone; autonomous control starts disarmed.", generalGroup: "General and control", sourceGroup: "Heating sources", priceGroup: "Energy prices", roomGroup: "Room and schedule", safetyGroup: "Safety and switching", advancedGroup: "Advanced assumptions", scheduleHelp: "Weekly schedule as JSON: a list of objects with days, start, end and temperature.",
     readiness: "Control readiness", ready: "Ready for control", blocked: "Control blocked · advice remains available", readinessExpired: "Waiting for a fresh control-readiness check.",
     warnings: "Warnings and weekly schedule", mapping: "Live input checks", gap_today: "There is a gap in today's prices.", forecast_gap: "There is a gap in the published future prices.", tomorrow_not_published: "Tomorrow's prices are not published yet.", readyCoverage: "24 hours of electricity prices available.",
     fetched: "Source fetched", reported: "HA reported", age: "Data age (seconds)", fields: "Forecast fields", usable: "Usable hours", basis: "Freshness basis", schedule: "Full weekly schedule",
@@ -51,6 +53,7 @@ const TEXT = {
     metricHelp: "The performance values are estimates. Check equipment documentation, installer figures and your energy contract.",
   },
   nl: {
+    settings: "Instellingen", settingsTitle: "Instellingen verwarming", saveSettings: "Instellingen opslaan", savingSettings: "Opslaan…", settingsSaved: "Instellingen opgeslagen. De integratie wordt veilig opnieuw gestart.", settingsError: "Instellingen opslaan is niet gelukt. Controleer de waarden.", settingsIntro: "De integratie controleert alle wijzigingen. Na opslaan wordt de zone opnieuw gestart; autonome regeling blijft uitgeschakeld.", generalGroup: "Algemeen en regeling", sourceGroup: "Verwarmingsbronnen", priceGroup: "Energieprijzen", roomGroup: "Kamer en planning", safetyGroup: "Veiligheid en schakelen", advancedGroup: "Geavanceerde aannames", scheduleHelp: "Weekplanning als JSON: een lijst met days, start, end en temperature.",
     readiness: "Gereedheid voor regeling", ready: "Gereed voor regeling", blocked: "Regeling geblokkeerd · advies blijft beschikbaar", readinessExpired: "Wachten op een actuele controle voor regeling.",
     warnings: "Waarschuwingen en weekschema", mapping: "Controle actuele invoer", gap_today: "Er ontbreken prijzen in de planning van vandaag.", forecast_gap: "Er ontbreken gepubliceerde toekomstige prijzen.", tomorrow_not_published: "De prijzen voor morgen zijn nog niet gepubliceerd.", readyCoverage: "24 uur aan stroomprijzen beschikbaar.",
     fetched: "Opgehaald door bron", reported: "Gemeld door HA", age: "Ouderdom gegevens (seconden)", fields: "Prognosevelden", usable: "Bruikbare uren", basis: "Basis voor ouderdom", schedule: "Volledig weekschema",
@@ -309,7 +312,7 @@ export class SmartHouseHeatingCard extends HTMLElement {
       const available = !!state && ["on", "off"].includes(state.state);
       controls = `<button class="control-button ${control.armed ? "pause" : ""}" data-action="control" data-focus="control" ${this._busy || (this._needsSetup(attributes) ? !this._canConfigure(attributes) : !available || (!control.armed && (!model.valid || !controlReady(attributes)))) ? "disabled" : ""}>${escapeHTML(control.armed ? text.controlOff : text.controlOn)}</button>`;
     }
-    this.shadowRoot.innerHTML = `<style>${STYLES}</style><ha-card><div class="wrap"><header class="header"><div><h1 class="title">${escapeHTML(title)}</h1>${zone ? `<p class="zone">${escapeHTML(zone)}</p>` : ""}</div></header><div class="status-row"><span class="status ${control.armed ? "armed" : ""}">${escapeHTML(control.label)}</span>${controls}</div>${this._readiness(attributes, text)}<nav class="tabs" role="tablist" aria-label="${escapeHTML(title)}"><button class="tab" id="planning-tab" role="tab" aria-selected="${this._tab === "planning"}" aria-controls="content" data-tab="planning" data-focus="planning-tab">${text.planning}</button><button class="tab" id="advanced-tab" role="tab" aria-selected="${this._tab === "advanced"}" aria-controls="content" data-tab="advanced" data-focus="advanced-tab">${text.advanced}</button><button class="tab" id="costs-tab" role="tab" aria-selected="${this._tab === "costs"}" aria-controls="content" data-tab="costs" data-focus="costs-tab">${language === "nl" ? "Verwarmingskosten" : "Heating costs"}</button></nav><section id="content" role="tabpanel" aria-labelledby="${this._tab}-tab">${this._tab === "advanced" ? this._advanced(display, text, language, timezone) : this._tab === "costs" ? this._costOverview(attributes, language, timezone) : this._planning(display, text, language, timezone, now)}</section>${this._error ? `<p class="error" role="alert">${escapeHTML(this._error)}</p>` : ""}${this._config.show_control && this._config.control_entity && !this._controlId() ? `<p class="error">${text.controlMismatch}</p>` : ""}</div></ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${STYLES}</style><ha-card><div class="wrap"><header class="header"><div><h1 class="title">${escapeHTML(title)}</h1>${zone ? `<p class="zone">${escapeHTML(zone)}</p>` : ""}</div></header><div class="status-row"><span class="status ${control.armed ? "armed" : ""}">${escapeHTML(control.label)}</span>${controls}</div>${this._readiness(attributes, text)}<nav class="tabs" role="tablist" aria-label="${escapeHTML(title)}"><button class="tab" id="planning-tab" role="tab" aria-selected="${this._tab === "planning"}" aria-controls="content" data-tab="planning" data-focus="planning-tab">${text.planning}</button><button class="tab" id="advanced-tab" role="tab" aria-selected="${this._tab === "advanced"}" aria-controls="content" data-tab="advanced" data-focus="advanced-tab">${text.advanced}</button><button class="tab" id="costs-tab" role="tab" aria-selected="${this._tab === "costs"}" aria-controls="content" data-tab="costs" data-focus="costs-tab">${language === "nl" ? "Verwarmingskosten" : "Heating costs"}</button><button class="tab" id="settings-tab" role="tab" aria-selected="${this._tab === "settings"}" aria-controls="content" data-tab="settings" data-focus="settings-tab">${language === "nl" ? "Instellingen" : "Settings"}</button></nav><section id="content" role="tabpanel" aria-labelledby="${this._tab}-tab">${this._tab === "advanced" ? this._advanced(display, text, language, timezone) : this._tab === "costs" ? this._costOverview(attributes, language, timezone) : this._tab === "settings" ? this._settingsPanel(attributes, text, language) : this._planning(display, text, language, timezone, now)}</section>${this._error ? `<p class="error" role="alert">${escapeHTML(this._error)}</p>` : ""}${this._config.show_control && this._config.control_entity && !this._controlId() ? `<p class="error">${text.controlMismatch}</p>` : ""}</div></ha-card>`;
     const restoreScroll = () => {
       for (const position of scrollPositions) {
         if (!position.element.isConnected) continue;
@@ -413,6 +416,11 @@ export class SmartHouseHeatingCard extends HTMLElement {
     }
     return `${model.cached ? `<p class="cached-advice" role="status">${text.cached}</p>` : ""}<header class="advanced-heading"><div class="eyebrow">${text.advanced}</div><h2>${text.advancedHeading}</h2><p>${text.advancedIntro}</p></header>${!model.valid ? `<p class="note">${model.reason.startsWith("stale") ? text.stale : model.reason === "missing_entity" ? text.missingEntity : text.missing}</p>` : ""}${this._inputChecks(attrs, text)}${rows ? `<table class="table"><thead><tr><th scope="col">${text.variable}</th><th scope="col">${text.value}</th><th scope="col">${text.origin}</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="empty muted">${text.noMetrics}</p>`}<p class="note">${text.metricHelp}</p>`;
   }
+  _settingsPanel(attrs, text) {
+    const entryId = attrs.control?.config_entry_id;
+    const available = typeof entryId === "string" && /^[A-Z0-9]{26}$/i.test(entryId);
+    return `<section class="settings-panel"><header class="advanced-heading"><div class="eyebrow">${text.settings || "Instellingen"}</div><h2>${text.settingsTitle || "Instellingen verwarming"}</h2><p>${text.settingsIntro || "Beheer de verwarmingsbronnen, prijzen, planning en veiligheidsinstellingen via de configuratie van deze integratie."}</p></header><button class="control-button" data-action="open-settings" ${available ? "" : "disabled"}>${text.openSettings || "Open integratie-instellingen"}</button></section>`;
+  }
   _formatMetric(key, value, unit, language, timezone, text) {
     if (value === null || value === undefined) return "—";
     if (typeof value === "boolean") return value ? text.enabled : text.disabled;
@@ -427,11 +435,13 @@ export class SmartHouseHeatingCard extends HTMLElement {
     if (button.dataset.tab) { this._tab = button.dataset.tab; this._error = ""; this._render(); }
     if (button.dataset.hour !== undefined) { this._selected = Number(button.dataset.hour); this._render(); }
     if (button.dataset.action === "control") void this._toggleControl();
+    if (button.dataset.action === "open-settings") this._openConfiguration(this._hass?.states?.[this._config.entity]?.attributes || {}, dictionary(langOf(this._hass)));
+    if (button.dataset.action === "save-settings") void this._saveSettings();
   }
   _key(event) {
     if (event.target.dataset.tab && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
       event.preventDefault();
-      const tabs = ["planning", "advanced", "costs"];
+      const tabs = ["planning", "advanced", "costs", "settings"];
       const index = tabs.indexOf(this._tab);
       this._tab = tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
       this._render(); this.shadowRoot.querySelector(`[data-tab="${this._tab}"]`)?.focus();
