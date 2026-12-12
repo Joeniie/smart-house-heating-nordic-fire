@@ -6,6 +6,7 @@ import math
 from collections import deque
 from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from homeassistant.components import persistent_notification
 from homeassistant.components.climate import ClimateEntityFeature
@@ -37,7 +38,6 @@ from .nordic_fire import InterlockAction, evaluate_pellet_interlock
 from .planner import build_plan
 from .providers import async_fetch_forecast, fetch_energyzero, fetch_weather
 from .readiness import control_readiness
-from zoneinfo import ZoneInfo
 
 _LOGGER = logging.getLogger(__name__)
 DESIRED_TEMPERATURE_ENTITY = "input_number.gewenste_kamertemperatuur"
