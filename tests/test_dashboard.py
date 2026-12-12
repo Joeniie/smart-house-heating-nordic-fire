@@ -361,3 +361,24 @@ async def test_control_links_use_actual_renamed_registry_entities(tmp_path):
         assert data["control"]["status_entity_id"] == status.entity_id
     finally:
         await hass.async_stop(force=True)
+
+
+def test_dashboard_keeps_cost_history_and_pellet_profile_for_frontend():
+    item = coordinator()
+    item.options["pellet_status_entity_id"] = "sensor.pellet_status"
+    item.cost_history = [
+        {"date": "2026-12-02", "total_eur": 1.25, "sources": {"hp": 0.75, "gas": 0.50}}
+    ]
+    item.controller.last_failure = None
+    item.controller.last_error = None
+    item.controller.daily_write_status = {"used": 0}
+
+    data = build_dashboard_attributes(item, now=NOW)
+
+    assert data["pellet_mode"] is True
+    assert data["daily_costs"] == item.cost_history
+    assert data["daily_cost_estimate"] == item.cost_history[0]
+    assert metrics(data)["pellet_bag_price_eur"]["value"] == 6.5
+    assert metrics(data)["pellet_energy_kwh_kg"]["value"] == 4.8
+    assert data["control"]["last_failure"] is None
+    assert data["control"]["daily_write_guard"] == {"used": 0}
