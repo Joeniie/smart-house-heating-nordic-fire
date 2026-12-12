@@ -306,6 +306,14 @@ class SafeController:
                     self.last_error = type(err).__name__
                 await self._disarm("manual_override", instant)
 
+    async def async_release_stopped(self, entity_id: str) -> None:
+        """Give up ownership of a stopped source so recovery never restarts it."""
+        async with self._lock:
+            item = self._owned.get(entity_id)
+            if item and item.last_mode == "off":
+                self._observed.pop(entity_id, None)
+                await self._forget(entity_id)
+
     async def async_cycle(
         self,
         *,

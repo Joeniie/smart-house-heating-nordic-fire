@@ -33,7 +33,12 @@ from .input_validation import (
     resolve_price_options,
 )
 from .models import Forecast, PricePoint, Settings
-from .nordic_fire import InterlockAction, evaluate_pellet_interlock
+from .nordic_fire import (
+    InterlockAction,
+    PelletPhase,
+    classify_status,
+    evaluate_pellet_interlock,
+)
 from .planner import build_plan
 from .providers import async_fetch_forecast, fetch_energyzero, fetch_weather
 from .readiness import control_readiness
@@ -205,6 +210,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
         self._provider_failures = 0
         self._provider_error = None
         self._last_cheapest = None
+        self._alarm_notified = False
         self.last_advice = None
         self.last_advice_inputs = None
         self.history = []
@@ -600,9 +606,22 @@ class HeatingCoordinator(DataUpdateCoordinator):
         # Never start an alternate source until the sensor explicitly reports OFF.
         pellet_entity = self.settings.boiler.climate_entity_id if self.settings.boiler else None
         pellet_status_entity = self.options.get("pellet_status_entity_id")
+        alarm = stopping_pellet = False
         if pellet_entity and pellet_status_entity:
             status_state = self.hass.states.get(pellet_status_entity)
             pellet_status = status_state.state if status_state else None
+            alarm = classify_status(pellet_status).phase is PelletPhase.ALARM
+            if not alarm:
+                self._alarm_notified = False
+        if alarm:
+            # A faulted stove is switched off and the heat pump takes over
+            # without waiting for an OFF status that may never arrive.
+            heat_pump = self.settings.heat_pump
+            selected = (
+                [heat_pump.climate_entity_id] if heat_pump and heat_pump.climate_entity_id else []
+            )
+            self._notify_alarm()
+        elif pellet_entity and pellet_status_entity:
             pellet_climate = await self.adapter.read(pellet_entity)
             pellet_is_heating = bool(pellet_climate and pellet_climate.hvac_mode == "heat")
             decision = evaluate_pellet_interlock(
@@ -610,29 +629,20 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 pellet_selected=pellet_entity in selected,
                 pellet_climate_is_heating=pellet_is_heating,
             )
-            if decision.action is InterlockAction.STOP_PELLET_AND_WAIT:
-                await self.controller.async_stop_sources([pellet_entity], decision.reason, now=now)
-                return
-            if decision.action is InterlockAction.WAIT_FOR_PELLET_OFF:
-                return
-            # Stopping a source intentionally disarms the SafeController. Once
-            # the stove sensor confirms OFF, resume only this interlock pause;
-            # readiness was checked above and any pending recovery still blocks.
-            if (
-                decision.allow_alternate_start
-                and not self.controller.armed
-                and self.controller.reason == "pellet_shutdown_requested_wait_for_sensor_off"
-                and not self.controller.recovery_pending
+            if decision.action in (
+                InterlockAction.STOP_PELLET_AND_WAIT,
+                InterlockAction.WAIT_FOR_PELLET_OFF,
             ):
-                if not await self.controller.async_arm():
-                    return
-            if decision.action is InterlockAction.BLOCK_PELLET_START or (
+                # Stay enabled with every source off until the sensor reports OFF.
+                stopping_pellet = decision.action is InterlockAction.STOP_PELLET_AND_WAIT
+                selected = []
+            elif (
                 pellet_entity in selected
                 and not decision.allow_pellet_start
                 and not pellet_is_heating
             ):
-                # Preserve an already-heating stove, but never issue a fresh start
-                # while the status sensor reports STARTING, STANDBY or UNKNOWN.
+                # Never issue a fresh start unless the sensor reports OFF. An
+                # already-heating stove stays selected while starting or in standby.
                 selected = [entity_id for entity_id in selected if entity_id != pellet_entity]
 
         complete_mapping = all(
@@ -654,10 +664,24 @@ class HeatingCoordinator(DataUpdateCoordinator):
             indoor_updated_at=updated,
             max_indoor_age_seconds=self.options["indoor_max_age_seconds"],
             allow_stale_indoor=fallback,
-            ignore_dwell=fallback,
+            ignore_dwell=fallback or alarm,
         )
+        if alarm or stopping_pellet:
+            # A later pause must not restore Heat on a stopped or faulted stove.
+            await self.controller.async_release_stopped(pellet_entity)
         if fallback and self.controller.armed:
             self.controller.reason = "temperature_fallback"
+
+    def _notify_alarm(self):
+        if self._alarm_notified:
+            return
+        self._alarm_notified = True
+        persistent_notification.async_create(
+            self.hass,
+            "The pellet stove reports ALARM. It is being switched off and the heat pump takes over. Check the stove.",
+            title="Smart house heating — pellet stove alarm",
+            notification_id=f"{DOMAIN}_{self.entry.entry_id}_pellet_alarm",
+        )
 
     async def async_arm(self, context=None):
         if self._closing:

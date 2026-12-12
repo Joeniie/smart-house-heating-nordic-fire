@@ -818,3 +818,65 @@ async def test_configuration_heating_test_uses_submitted_entities_and_restores(e
     report = await coordinator.async_test_controls(data)
     assert any("climate.missing" in line and "unavailable" in line for line in report)
     assert not commands
+
+
+async def _arm_with_stove(environment, *, pellet_cheapest):
+    hass, coordinator, *_ = environment
+    hass.states.async_set("sensor.stove", "OFF")
+    coordinator.options["pellet_status_entity_id"] = "sensor.stove"
+    coordinator.options["pellet_bag_price_eur"] = 0.01 if pellet_cheapest else 100.0
+    await coordinator.async_arm()
+    return hass, coordinator
+
+
+def _modes(hass):
+    return hass.states.get("climate.boiler").state, hass.states.get("climate.hp").state
+
+
+async def _switch_to_heat_pump(environment):
+    hass, coordinator = await _arm_with_stove(environment, pellet_cheapest=True)
+    assert _modes(hass) == ("heat", "off")
+    hass.states.async_set("sensor.stove", "WORK")
+    coordinator.options["pellet_bag_price_eur"] = 100.0
+    await coordinator.async_tick()
+    assert _modes(hass) == ("off", "off")
+    hass.states.async_set("sensor.stove", "FINAL CLEANING")
+    await coordinator.async_tick()
+    assert _modes(hass) == ("off", "off")
+    assert coordinator.controller.armed
+    return hass, coordinator
+
+
+async def test_heat_pump_starts_after_stove_reports_off(environment):
+    hass, coordinator = await _switch_to_heat_pump(environment)
+    hass.states.async_set("sensor.stove", "OFF")
+    await coordinator.async_tick()
+    assert coordinator.controller.armed
+    assert _modes(hass) == ("off", "heat")
+
+
+async def test_pause_during_wait_does_not_resume_or_restart_stove(environment):
+    hass, coordinator = await _switch_to_heat_pump(environment)
+    await coordinator.async_pause()
+    hass.states.async_set("sensor.stove", "OFF")
+    await coordinator.async_tick()
+    assert not coordinator.controller.armed
+    assert hass.states.get("climate.boiler").state == "off"
+
+
+async def test_heating_stove_is_kept_in_standby_and_startup(environment):
+    hass, coordinator = await _arm_with_stove(environment, pellet_cheapest=True)
+    coordinator.controller._last_switch = None  # Do not let the dwell time hide it.
+    for status in ("CHECK UP", "FLAME LIGHT", "STAND-BY"):
+        hass.states.async_set("sensor.stove", status)
+        await coordinator.async_tick()
+        assert _modes(hass) == ("heat", "off")
+
+
+async def test_alarm_switches_to_heat_pump_and_never_restores_stove(environment):
+    hass, coordinator = await _arm_with_stove(environment, pellet_cheapest=True)
+    hass.states.async_set("sensor.stove", "ALARM")
+    await coordinator.async_tick()
+    assert _modes(hass) == ("off", "heat")
+    await coordinator.async_pause()
+    assert hass.states.get("climate.boiler").state == "off"
