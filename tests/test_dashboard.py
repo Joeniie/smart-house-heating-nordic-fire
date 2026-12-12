@@ -367,7 +367,7 @@ def test_dashboard_keeps_cost_history_and_pellet_profile_for_frontend():
     item = coordinator()
     item.options["pellet_status_entity_id"] = "sensor.pellet_status"
     item.cost_history = [
-        {"date": "2026-12-02", "total_eur": 1.25, "sources": {"hp": 0.75, "gas": 0.50}}
+        {"date": "2026-12-03", "total_eur": 1.25, "sources": {"hp": 0.75, "gas": 0.50}}
     ]
     item.controller.last_failure = None
     item.controller.last_error = None
