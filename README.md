@@ -14,7 +14,7 @@ This repository uses its own Home Assistant integration domain: `smart_house_hea
 4. Find **Smart House Heating – Nordic Fire** in HACS and install it.
 5. Restart Home Assistant, then add the integration under **Settings → Devices & services**.
 
-The integration manifest currently reports version `0.1.0`. A GitHub release/tag will be published after the renamed package and CI checks are fully validated.
+The integration manifest version matches the published GitHub beta tag. Install the latest beta through HACS using the custom repository steps above.
 
 ## Intended installation and equipment
 
