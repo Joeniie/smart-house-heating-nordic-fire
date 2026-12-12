@@ -21,6 +21,13 @@ class PelletFuel:
     energy_kwh_per_kg: float = 4.8
     efficiency: float = 0.90
 
+    @classmethod
+    def from_options(cls, options: dict) -> PelletFuel:
+        """Build pellet fuel parameters from the integration options."""
+        return cls(
+            price_per_bag_eur=options.get("pellet_bag_price_eur", 6.50),
+        )
+
     def __post_init__(self) -> None:
         values = (
             self.price_per_bag_eur,
