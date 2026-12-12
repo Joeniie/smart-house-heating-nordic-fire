@@ -6,31 +6,31 @@ const CONFIG_KEYS = new Set(["type", "entity", "title", "show_control", "control
 const TEXT = {
   en: {
     settings: "Settings", settingsTitle: "Heating settings", settingsIntro: "Manage heating sources, energy prices, schedules and safety settings in the integration configuration.", openSettings: "Open integration settings",
-    settings: "Settings", settingsTitle: "Heating settings", saveSettings: "Save settings", savingSettings: "Saving…", settingsSaved: "Settings saved. The integration is restarting safely.", settingsError: "Could not save settings. Check the values and try again.", settingsIntro: "Changes are validated by the integration. Saving reloads the zone; autonomous control starts disarmed.", generalGroup: "General and control", sourceGroup: "Heating sources", priceGroup: "Energy prices", roomGroup: "Room and schedule", safetyGroup: "Safety and switching", advancedGroup: "Advanced assumptions", scheduleHelp: "Weekly schedule as JSON: a list of objects with days, start, end and temperature.",
-    readiness: "Control readiness", ready: "Ready for control", blocked: "Control blocked · advice remains available", readinessExpired: "Waiting for a fresh control-readiness check.",
+    settings: "Settings", settingsTitle: "Heating settings", saveSettings: "Save settings", savingSettings: "Savingâ¦", settingsSaved: "Settings saved. The integration is restarting safely.", settingsError: "Could not save settings. Check the values and try again.", settingsIntro: "Changes are validated by the integration. Saving reloads the zone; autonomous control starts disarmed.", generalGroup: "General and control", sourceGroup: "Heating sources", priceGroup: "Energy prices", roomGroup: "Room and schedule", safetyGroup: "Safety and switching", advancedGroup: "Advanced assumptions", scheduleHelp: "Weekly schedule as JSON: a list of objects with days, start, end and temperature.",
+    readiness: "Control readiness", ready: "Ready for control", blocked: "Control blocked Â· advice remains available", readinessExpired: "Waiting for a fresh control-readiness check.",
     warnings: "Warnings and weekly schedule", mapping: "Live input checks", gap_today: "There is a gap in today's prices.", forecast_gap: "There is a gap in the published future prices.", tomorrow_not_published: "Tomorrow's prices are not published yet.", readyCoverage: "24 hours of electricity prices available.",
     fetched: "Source fetched", reported: "HA reported", age: "Data age (seconds)", fields: "Forecast fields", usable: "Usable hours", basis: "Freshness basis", schedule: "Full weekly schedule",
-    cached: "Last-known advice — current inputs are unavailable. These prices and estimates are not a live recommendation; control stays blocked.",
-    history: "2 hours of previous advice", noHistory: "No recorded advice", fallback: "Room reading timed out · last-known cheapest source", configureFirst: "Open Configure → Heating mode and enable Autonomous heating first.",
-    adviceSetup: "Advice only. Choose Autonomous heating under Configure → Heating mode when you want the integration to manage heating.",
+    cached: "Last-known advice â current inputs are unavailable. These prices and estimates are not a live recommendation; control stays blocked.",
+    history: "2 hours of previous advice", noHistory: "No recorded advice", fallback: "Room reading timed out Â· last-known cheapest source", configureFirst: "Open Configure â Heating mode and enable Autonomous heating first.",
+    adviceSetup: "Advice only. Choose Autonomous heating under Configure â Heating mode when you want the integration to manage heating.",
     autonomousNotice: "Autonomous mode may turn mapped heating sources on/off and change their target temperatures to follow the plan. Connected heating sources may affect other rooms. Manual changes pause control.",
     now: "Now",
     planning: "Planning", advanced: "Advanced metrics", eyebrow: "Heating plan",
     heading: "The smartest strategy per hour", next: "Next switch in the plan",
     switchTo: "switch to", to: "To", noSwitch: "No source change expected",
     continue: "Continue with", noSwitchReason: "This remains the recommended source within the available plan.",
-    advice: "Advice only · automatic control off", controlled: "Autonomous heating enabled",
-    dwell: "Automatic control · holding the current source for minimum dwell",
-    recovery: "Control paused · setpoint recovery pending", paused: "Automatic control paused",
+    advice: "Advice only Â· automatic control off", controlled: "Autonomous heating enabled",
+    dwell: "Automatic control Â· holding the current source for minimum dwell",
+    recovery: "Control paused Â· setpoint recovery pending", paused: "Automatic control paused",
     planned: "Source changes below are forecast recommendations, not queued device commands.",
-    ahead: "hours ahead", limited: "of 24 hours available", awaiting: "The plan grows when tomorrow’s prices are published.",
+    ahead: "hours ahead", limited: "of 24 hours available", awaiting: "The plan grows when tomorrowâs prices are published.",
     gasLimited: "The plan stops at the known gas-tariff age limit. Waiting for a newer gas tariff.",
     weatherLimited: "The plan stops where the available outdoor forecast ends.",
     published: "Published electricity prices and outdoor forecast. Carried gas tariffs are marked estimated.",
-    estimatedGas: "Gas tariff carried forward · estimated", selected: "Selected hour", electricity: "Electricity",
+    estimatedGas: "Gas tariff carried forward Â· estimated", selected: "Selected hour", electricity: "Electricity",
     gas: "Gas", outdoor: "Outdoors", target: "Target", choose: "Select an hour for its prices and target.",
     hp: "Heat pump (Airco)", cv: "Gas/CV heating", hybrid: "Hybrid",
-    invalid: "No current plan available", missingEntity: "Choose the integration’s Forward plan sensor in the card settings.",
+    invalid: "No current plan available", missingEntity: "Choose the integrationâs Forward plan sensor in the card settings.",
     stale: "The plan is outdated. Waiting for fresh prices, weather and room data.",
     missing: "Waiting for complete current-hour prices and weather. Unknown electricity hours are never filled in.",
     advancedHeading: "Inputs and assumptions", advancedIntro: "Current inputs, configured profiles and calculated estimates.",
@@ -38,43 +38,43 @@ const TEXT = {
     source_profiles: "Heating source profiles", assumptions: "Assumptions and safety limits",
     live: "Current", input: "Your input", calculated: "Calculated", estimated: "Estimated", profile: "Profile", unavailable: "Unavailable",
     noMetrics: "Advanced metrics will appear when the integration provides current inputs.",
-    controlOn: "Enable autonomous heating", controlOff: "Pause automatic control", controlError: "The control action failed. Check the integration’s control status.",
-    controlMismatch: "The selected switch does not belong to this plan. Select the integration’s own automatic-control switch.",
-    disabled: "Disabled", enabled: "Enabled", modelHelp: "Example profile. Check your device documentation and installer’s figures.",
+    controlOn: "Enable autonomous heating", controlOff: "Pause automatic control", controlError: "The control action failed. Check the integrationâs control status.",
+    controlMismatch: "The selected switch does not belong to this plan. Select the integrationâs own automatic-control switch.",
+    disabled: "Disabled", enabled: "Enabled", modelHelp: "Example profile. Check your device documentation and installerâs figures.",
     planSensor: "Forward plan sensor", title: "Title (optional)", showControl: "Show the automatic-control switch",
-    controlEntity: "Automatic-control switch", editorHelp: "All heating configuration stays under Settings → Devices & services → Smart house heating → Configure.",
+    controlEntity: "Automatic-control switch", editorHelp: "All heating configuration stays under Settings â Devices & services â Smart house heating â Configure.",
     selectSensor: "Select a Forward plan sensor", selectControl: "Use the linked integration switch", editorMissing: "No Smart house heating plan sensor is available yet.",
     gasReason: "At {price} per kWh electricity, {name} has the lower estimated heating cost.",
     risingReason: "Electricity rises to {price} per kWh; {name} becomes the lower-cost recommendation.",
     hpReason: "At {price} per kWh electricity and {temperature} outdoors, {name} has the lower estimated heating cost.",
-    hybridReason: "Estimated heat demand is {demand} kW, above the heat pump’s {capacity} kW capacity; Gas/CV heating provides support.",
+    hybridReason: "Estimated heat demand is {demand} kW, above the heat pumpâs {capacity} kW capacity; Gas/CV heating provides support.",
     hybridUnknown: "Estimated demand exceeds heat-pump capacity; the plan recommends using both heating sources.",
     tieReason: "Estimated heating costs are equal; the plan selects Gas/CV heating.",
     metricHelp: "The performance values are estimates. Check equipment documentation, installer figures and your energy contract.",
   },
   nl: {
-    settings: "Instellingen", settingsTitle: "Instellingen verwarming", saveSettings: "Instellingen opslaan", savingSettings: "Opslaan…", settingsSaved: "Instellingen opgeslagen. De integratie wordt veilig opnieuw gestart.", settingsError: "Instellingen opslaan is niet gelukt. Controleer de waarden.", settingsIntro: "De integratie controleert alle wijzigingen. Na opslaan wordt de zone opnieuw gestart; autonome regeling blijft uitgeschakeld.", generalGroup: "Algemeen en regeling", sourceGroup: "Verwarmingsbronnen", priceGroup: "Energieprijzen", roomGroup: "Kamer en planning", safetyGroup: "Veiligheid en schakelen", advancedGroup: "Geavanceerde aannames", scheduleHelp: "Weekplanning als JSON: een lijst met days, start, end en temperature.",
-    readiness: "Gereedheid voor regeling", ready: "Gereed voor regeling", blocked: "Regeling geblokkeerd · advies blijft beschikbaar", readinessExpired: "Wachten op een actuele controle voor regeling.",
+    settings: "Instellingen", settingsTitle: "Instellingen verwarming", saveSettings: "Instellingen opslaan", savingSettings: "Opslaanâ¦", settingsSaved: "Instellingen opgeslagen. De integratie wordt veilig opnieuw gestart.", settingsError: "Instellingen opslaan is niet gelukt. Controleer de waarden.", settingsIntro: "De integratie controleert alle wijzigingen. Na opslaan wordt de zone opnieuw gestart; autonome regeling blijft uitgeschakeld.", generalGroup: "Algemeen en regeling", sourceGroup: "Verwarmingsbronnen", priceGroup: "Energieprijzen", roomGroup: "Kamer en planning", safetyGroup: "Veiligheid en schakelen", advancedGroup: "Geavanceerde aannames", scheduleHelp: "Weekplanning als JSON: een lijst met days, start, end en temperature.",
+    readiness: "Gereedheid voor regeling", ready: "Gereed voor regeling", blocked: "Regeling geblokkeerd Â· advies blijft beschikbaar", readinessExpired: "Wachten op een actuele controle voor regeling.",
     warnings: "Waarschuwingen en weekschema", mapping: "Controle actuele invoer", gap_today: "Er ontbreken prijzen in de planning van vandaag.", forecast_gap: "Er ontbreken gepubliceerde toekomstige prijzen.", tomorrow_not_published: "De prijzen voor morgen zijn nog niet gepubliceerd.", readyCoverage: "24 uur aan stroomprijzen beschikbaar.",
     fetched: "Opgehaald door bron", reported: "Gemeld door HA", age: "Ouderdom gegevens (seconden)", fields: "Prognosevelden", usable: "Bruikbare uren", basis: "Basis voor ouderdom", schedule: "Volledig weekschema",
-    cached: "Laatst bekende advies — actuele invoer ontbreekt. Deze prijzen en schattingen zijn geen actueel advies; regeling blijft geblokkeerd.",
-    history: "2 uur eerder advies", noHistory: "Geen advies opgeslagen", fallback: "Kamermeting verlopen · laatst bekende voordeligste bron", configureFirst: "Open Configureren → Verwarmingsmodus en kies eerst Autonome regeling.",
-    adviceSetup: "Alleen advies. Kies Autonome regeling onder Configureren → Verwarmingsmodus wanneer de integratie de verwarming mag beheren.",
-    autonomousNotice: "Autonome regeling mag gekoppelde warmtebronnen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. Gekoppelde verwarmingsbronnen kunnen andere kamers beïnvloeden. Handmatige wijzigingen pauzeren de regeling.",
+    cached: "Laatst bekende advies â actuele invoer ontbreekt. Deze prijzen en schattingen zijn geen actueel advies; regeling blijft geblokkeerd.",
+    history: "2 uur eerder advies", noHistory: "Geen advies opgeslagen", fallback: "Kamermeting verlopen Â· laatst bekende voordeligste bron", configureFirst: "Open Configureren â Verwarmingsmodus en kies eerst Autonome regeling.",
+    adviceSetup: "Alleen advies. Kies Autonome regeling onder Configureren â Verwarmingsmodus wanneer de integratie de verwarming mag beheren.",
+    autonomousNotice: "Autonome regeling mag gekoppelde warmtebronnen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. Gekoppelde verwarmingsbronnen kunnen andere kamers beÃ¯nvloeden. Handmatige wijzigingen pauzeren de regeling.",
     now: "Nu",
     planning: "Planning", advanced: "Geavanceerde meetwaarden", eyebrow: "Verwarmingsplanning",
     heading: "De slimste strategie per uur", next: "Volgend schakelmoment in het plan",
     switchTo: "overschakelen op", to: "Naar", noSwitch: "Geen wissel verwacht",
     continue: "Blijf op", noSwitchReason: "Binnen de beschikbare planning blijft dit de aanbevolen warmtebron.",
-    advice: "Alleen advies · automatische regeling uit", controlled: "Autonome verwarming ingeschakeld",
-    dwell: "Automatische regeling · huidige bron blijft aan voor de minimale schakeltijd",
-    recovery: "Regeling gepauzeerd · herstel van temperaturen in behandeling", paused: "Automatische regeling gepauzeerd",
+    advice: "Alleen advies Â· automatische regeling uit", controlled: "Autonome verwarming ingeschakeld",
+    dwell: "Automatische regeling Â· huidige bron blijft aan voor de minimale schakeltijd",
+    recovery: "Regeling gepauzeerd Â· herstel van temperaturen in behandeling", paused: "Automatische regeling gepauzeerd",
     planned: "De schakelmomenten hieronder zijn voorspelde adviezen, geen ingeplande apparaatopdrachten.",
     ahead: "uur vooruit", limited: "van 24 uur beschikbaar", awaiting: "De planning groeit zodra de prijzen van morgen zijn gepubliceerd.",
     gasLimited: "De planning stopt bij de maximale ouderdom van het gastarief. Wacht op een nieuwer gastarief.",
     weatherLimited: "De planning stopt waar de beschikbare weersverwachting eindigt.",
     published: "Gepubliceerde stroomprijzen en weersverwachting. Doorgetrokken gastarieven zijn gemarkeerd als schatting.",
-    estimatedGas: "Laatst bekend gastarief gebruikt · geschat", selected: "Geselecteerd uur", electricity: "Stroom",
+    estimatedGas: "Laatst bekend gastarief gebruikt Â· geschat", selected: "Geselecteerd uur", electricity: "Stroom",
     gas: "Gas", outdoor: "Buiten", target: "Doel", choose: "Kies een uur voor de prijzen en doeltemperatuur.",
     hp: "Warmtepomp (Airco)", cv: "Gas/CV heating", hybrid: "Hybride",
     invalid: "Nog geen actuele planning beschikbaar", missingEntity: "Kies de Forward plan-sensor van deze integratie in de kaartinstellingen.",
@@ -89,7 +89,7 @@ const TEXT = {
     controlMismatch: "De gekozen schakelaar hoort niet bij dit plan. Kies de eigen regelschakelaar van de integratie.",
     disabled: "Uitgeschakeld", enabled: "Ingeschakeld", modelHelp: "Voorbeeldprofiel. Controleer de apparaatdocumentatie en installatiegegevens.",
     planSensor: "Forward plan-sensor", title: "Titel (optioneel)", showControl: "Toon de schakelaar voor automatische regeling",
-    controlEntity: "Schakelaar automatische regeling", editorHelp: "Alle verwarmingsinstellingen staan onder Instellingen → Apparaten & diensten → Smart house heating → Configureren.",
+    controlEntity: "Schakelaar automatische regeling", editorHelp: "Alle verwarmingsinstellingen staan onder Instellingen â Apparaten & diensten â Smart house heating â Configureren.",
     selectSensor: "Kies een Forward plan-sensor", selectControl: "Gebruik de gekoppelde regelschakelaar", editorMissing: "Er is nog geen Smart house heating-plansensor beschikbaar.",
     gasReason: "Bij {price} per kWh stroom levert {name} de lagere geschatte verwarmingskosten.",
     risingReason: "De stroomprijs stijgt naar {price} per kWh; {name} wordt dan het voordeligere advies.",
@@ -131,15 +131,15 @@ function finite(value) { return typeof value === "number" && Number.isFinite(val
 function langOf(hass) { return String(hass?.locale?.language || hass?.language || "en").startsWith("nl") ? "nl" : "en"; }
 function dictionary(language) { return TEXT[language === "nl" ? "nl" : "en"]; }
 function timestamp(value) { return typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) ? Date.parse(value) : NaN; }
-function number(value, language, digits = 1) { return finite(value) ? new Intl.NumberFormat(language === "nl" ? "nl-NL" : "en-GB", { maximumFractionDigits: digits }).format(value) : "—"; }
-function money(value, language) { return finite(value) ? new Intl.NumberFormat(language === "nl" ? "nl-NL" : "en-GB", { style: "currency", currency: "EUR", minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value) : "—"; }
+function number(value, language, digits = 1) { return finite(value) ? new Intl.NumberFormat(language === "nl" ? "nl-NL" : "en-GB", { maximumFractionDigits: digits }).format(value) : "â"; }
+function money(value, language) { return finite(value) ? new Intl.NumberFormat(language === "nl" ? "nl-NL" : "en-GB", { style: "currency", currency: "EUR", minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value) : "â"; }
 function formatTime(value, language, timezone = "UTC", day = false) {
   try { return new Intl.DateTimeFormat(language === "nl" ? "nl-NL" : "en-GB", { timeZone: timezone, ...(day ? { weekday: "short" } : {}), hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value)); }
   catch { return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value)); }
 }
 function sourceName(kind, names, language) { return String(names?.[kind] || dictionary(language)[kind === "hp" ? "hp" : kind === "gas" ? "cv" : "hybrid"]).slice(0, 200); }
 function shortSourceName(kind, names, language) { const name = sourceName(kind, names, language); return kind === "hp" && /^(Heat pump|Warmtepomp)\s*\(Airco\)$/i.test(name) ? "Airco" : kind === "gas" && name === "Gas/CV heating" ? "Gas/CV" : name; }
-function fill(template, values) { return template.replace(/\{([a-z]+)\}/g, (_, key) => String(values[key] ?? "—")); }
+function fill(template, values) { return template.replace(/\{([a-z]+)\}/g, (_, key) => String(values[key] ?? "â")); }
 
 /** Fail closed: never present an old plan or a gap as a current recommendation. */
 export function controlReady(attributes, now = Date.now()) {
@@ -221,7 +221,7 @@ export function buildSwitches(slots, supplied = []) {
 /** Explain economics without pretending every switch is caused by rising prices. */
 export function switchReason(event, names = {}, language = "en", capacity = null) {
   const text = dictionary(language), kind = event.to || event.strategy;
-  const values = { name: sourceName(kind, names, language), price: money(event.electricity_price, language), temperature: `${number(event.outside_temperature, language)} °C`, demand: number(event.heat_demand_kw, language), capacity: number(capacity, language) };
+  const values = { name: sourceName(kind, names, language), price: money(event.electricity_price, language), temperature: `${number(event.outside_temperature, language)} Â°C`, demand: number(event.heat_demand_kw, language), capacity: number(capacity, language) };
   if (event.reason_key === "cost_tie") return text.tieReason;
   if (kind === "hybrid") return finite(event.heat_demand_kw) && finite(capacity) ? fill(text.hybridReason, values) : text.hybridUnknown;
   if (kind === "gas") return fill(event.electricity_trend === "rising" ? text.risingReason : text.gasReason, values);
@@ -312,7 +312,7 @@ export class SmartHouseHeatingCard extends HTMLElement {
       const available = !!state && ["on", "off"].includes(state.state);
       controls = `<button class="control-button ${control.armed ? "pause" : ""}" data-action="control" data-focus="control" ${this._busy || (this._needsSetup(attributes) ? !this._canConfigure(attributes) : !available || (!control.armed && (!model.valid || !controlReady(attributes)))) ? "disabled" : ""}>${escapeHTML(control.armed ? text.controlOff : text.controlOn)}</button>`;
     }
-    this.shadowRoot.innerHTML = `<style>${STYLES}</style><ha-card><div class="wrap"><header class="header"><div><h1 class="title">${escapeHTML(title)}</h1>${zone ? `<p class="zone">${escapeHTML(zone)}</p>` : ""}</div></header><div class="status-row"><span class="status ${control.armed ? "armed" : ""}">${escapeHTML(control.label)}</span>${controls}</div>${this._readiness(attributes, text)}<nav class="tabs" role="tablist" aria-label="${escapeHTML(title)}"><button class="tab" id="planning-tab" role="tab" aria-selected="${this._tab === "planning"}" aria-controls="content" data-tab="planning" data-focus="planning-tab">${text.planning}</button><button class="tab" id="advanced-tab" role="tab" aria-selected="${this._tab === "advanced"}" aria-controls="content" data-tab="advanced" data-focus="advanced-tab">${text.advanced}</button><button class="tab" id="costs-tab" role="tab" aria-selected="${this._tab === "costs"}" aria-controls="content" data-tab="costs" data-focus="costs-tab">${language === "nl" ? "Verwarmingskosten" : "Heating costs"}</button><button class="tab" id="settings-tab" role="tab" aria-selected="${this._tab === "settings"}" aria-controls="content" data-tab="settings" data-focus="settings-tab">${language === "nl" ? "Instellingen" : "Settings"}</button></nav><section id="content" role="tabpanel" aria-labelledby="${this._tab}-tab">${this._tab === "advanced" ? this._advanced(display, text, language, timezone) : this._tab === "costs" ? this._costOverview(attributes, language, timezone) : this._tab === "settings" ? this._settingsPanel(attributes, text, language) : this._planning(display, text, language, timezone, now)}</section>${this._error ? `<p class="error" role="alert">${escapeHTML(this._error)}</p>` : ""}${this._config.show_control && this._config.control_entity && !this._controlId() ? `<p class="error">${text.controlMismatch}</p>` : ""}</div></ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${STYLES}</style><ha-card><div class="wrap"><header class="header"><div><h1 class="title">${escapeHTML(title)}</h1>${zone ? `<p class="zone">${escapeHTML(zone)}</p>` : ""}</div></header>${attributes.control?.mode === "advice" ? "" : `<div class="status-row"><span class="status ${control.armed ? "armed" : ""}">${escapeHTML(control.label)}</span>${controls}</div>${this._readiness(attributes, text)}`}<nav class="tabs" role="tablist" aria-label="${escapeHTML(title)}"><button class="tab" id="planning-tab" role="tab" aria-selected="${this._tab === "planning"}" aria-controls="content" data-tab="planning" data-focus="planning-tab">${text.planning}</button><button class="tab" id="advanced-tab" role="tab" aria-selected="${this._tab === "advanced"}" aria-controls="content" data-tab="advanced" data-focus="advanced-tab">${text.advanced}</button><button class="tab" id="costs-tab" role="tab" aria-selected="${this._tab === "costs"}" aria-controls="content" data-tab="costs" data-focus="costs-tab">${language === "nl" ? "Verwarmingskosten" : "Heating costs"}</button><button class="tab" id="settings-tab" role="tab" aria-selected="${this._tab === "settings"}" aria-controls="content" data-tab="settings" data-focus="settings-tab">${language === "nl" ? "Instellingen" : "Settings"}</button></nav><section id="content" role="tabpanel" aria-labelledby="${this._tab}-tab">${this._tab === "advanced" ? this._advanced(display, text, language, timezone) : this._tab === "costs" ? this._costOverview(attributes, language, timezone) : this._tab === "settings" ? this._settingsPanel(attributes, text, language) : this._planning(display, text, language, timezone, now)}</section>${this._error ? `<p class="error" role="alert">${escapeHTML(this._error)}</p>` : ""}${this._config.show_control && this._config.control_entity && !this._controlId() ? `<p class="error">${text.controlMismatch}</p>` : ""}</div></ha-card>`;
     const restoreScroll = () => {
       for (const position of scrollPositions) {
         if (!position.element.isConnected) continue;
@@ -341,15 +341,15 @@ export class SmartHouseHeatingCard extends HTMLElement {
     const report = attrs.input_validation;
     if (!report || typeof report !== "object") return "";
     const rows = [[text.electricity, report.value], [text.value, report.unit], [text.fetched, report.fetched_at], [text.reported, report.last_reported], [text.age, report.age_seconds], [text.basis, report.freshness_basis], [text.fields, Array.isArray(report.fields) ? report.fields.join(", ") : ""], [text.usable, report.coverage?.hours]];
-    if (report.gas) rows.push([text.gas, `${report.gas.value ?? "—"} ${report.gas.unit ?? ""}`], [`${text.gas} · ${text.fetched}`, report.gas.fetched_at], [`${text.gas} · ${text.reported}`, report.gas.last_reported]);
-    return `<details class="input-checks" open><summary>${text.mapping}</summary><dl>${rows.map(([key, value]) => `<dt>${escapeHTML(key)}</dt><dd>${escapeHTML(value ?? "—")}</dd>`).join("")}</dl>${[...(Array.isArray(report.issues) ? report.issues : []), ...(Array.isArray(report.warnings) ? report.warnings : [])].slice(0, 50).map((value) => `<p>${escapeHTML(value)}</p>`).join("")}</details>`;
+    if (report.gas) rows.push([text.gas, `${report.gas.value ?? "â"} ${report.gas.unit ?? ""}`], [`${text.gas} Â· ${text.fetched}`, report.gas.fetched_at], [`${text.gas} Â· ${text.reported}`, report.gas.last_reported]);
+    return `<details class="input-checks" open><summary>${text.mapping}</summary><dl>${rows.map(([key, value]) => `<dt>${escapeHTML(key)}</dt><dd>${escapeHTML(value ?? "â")}</dd>`).join("")}</dl>${[...(Array.isArray(report.issues) ? report.issues : []), ...(Array.isArray(report.warnings) ? report.warnings : [])].slice(0, 50).map((value) => `<p>${escapeHTML(value)}</p>`).join("")}</details>`;
   }
   _planning(model, text, language, timezone, now = Date.now()) {
     text = { ...text };
     if (model.attributes?.pellet_mode === true) {
       text.gas = "Pellets";
       text.cv = language === "nl" ? "Pelletkachel" : "Pellet stove";
-      text.estimatedGas = language === "nl" ? "Pelletprijs gebruikt · geschat" : "Pellet price used · estimated";
+      text.estimatedGas = language === "nl" ? "Pelletprijs gebruikt Â· geschat" : "Pellet price used Â· estimated";
       text.gasLimited = language === "nl" ? "De planning is beperkt door de beschikbare pelletprijsgegevens." : "The plan is limited by available pellet-price data.";
       text.published = language === "nl" ? "Gepubliceerde stroomprijzen en weersverwachting. Pelletkosten zijn berekend op basis van het ingestelde pelletprofiel." : "Published electricity prices and outdoor forecast. Pellet costs use the configured pellet profile.";
       text.hybridReason = language === "nl" ? "De warmtevraag overschrijdt het warmtepompvermogen; de pelletkachel ondersteunt." : "Heat demand exceeds heat-pump capacity; the pellet stove provides support.";
@@ -360,7 +360,7 @@ export class SmartHouseHeatingCard extends HTMLElement {
     const history = planningHistory(attributes, slots), timeline = [...history, ...slots];
     this._selected = Math.max(-history.length, Math.min(this._selected, slots.length - 1));
     const events = buildSwitches(slots, attributes.switches), next = events[0], selected = timeline[this._selected + history.length];
-    const nextTitle = next ? `${formatTime(next.at, language, timezone, true)} ${text.switchTo} ${sourceName(next.to, names, language)}` : `${text.noSwitch} — ${text.continue.toLowerCase()} ${sourceName(slots[0].strategy, names, language)}`;
+    const nextTitle = next ? `${formatTime(next.at, language, timezone, true)} ${text.switchTo} ${sourceName(next.to, names, language)}` : `${text.noSwitch} â ${text.continue.toLowerCase()} ${sourceName(slots[0].strategy, names, language)}`;
     const reason = next ? switchReason(next, names, language, attributes.source_profiles?.hp?.capacity_kw) : text.noSwitchReason;
     const range = slots.length === 24 ? `24 ${text.ahead}` : `${slots.length} ${text.limited}`;
     const priceCoverage = attributes.input_validation?.coverage?.status;
@@ -369,13 +369,13 @@ export class SmartHouseHeatingCard extends HTMLElement {
     const marker = position === null ? "" : `<div class="now-marker${position > 50 ? " at-end" : ""}" style="--now-position:${position.toFixed(6)}%"><time class="now-label" datetime="${new Date(now).toISOString()}">${text.now} ${escapeHTML(formatTime(now, language, timezone))}</time></div>`;
     const axis = timeline.map((slot, index) => `<span>${index % 6 === 0 ? escapeHTML(formatTime(slot.start, language, timezone, index > 0)) : ""}</span>`).join("");
     const bar = timeline.map((slot, index) => {
-      const label = `${slot.historical ? text.history + " · " : ""}${formatTime(slot.start, language, timezone, true)} · ${slot.strategy === "unknown" ? text.noHistory : sourceName(slot.strategy, names, language)} · ${text.electricity} ${money(slot.electricity_price, language)}/kWh · ${number(slot.outside_temperature, language)} °C`;
-      return `<button type="button" class="hour ${slot.strategy}${slot.historical ? " historical" : ""}${index && slot.strategy !== timeline[index - 1].strategy ? " changed" : ""}" data-hour="${index-history.length}" data-focus="hour-${index-history.length}" aria-pressed="${this._selected === index-history.length}" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}"><span class="hour-label">${index % 3 === 0 || (index && slot.strategy !== timeline[index - 1].strategy) ? escapeHTML(slot.strategy === "unknown" ? "—" : shortSourceName(slot.strategy, names, language)) : ""}</span></button>`;
+      const label = `${slot.historical ? text.history + " Â· " : ""}${formatTime(slot.start, language, timezone, true)} Â· ${slot.strategy === "unknown" ? text.noHistory : sourceName(slot.strategy, names, language)} Â· ${text.electricity} ${money(slot.electricity_price, language)}/kWh Â· ${number(slot.outside_temperature, language)} Â°C`;
+      return `<button type="button" class="hour ${slot.strategy}${slot.historical ? " historical" : ""}${index && slot.strategy !== timeline[index - 1].strategy ? " changed" : ""}" data-hour="${index-history.length}" data-focus="hour-${index-history.length}" aria-pressed="${this._selected === index-history.length}" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}"><span class="hour-label">${index % 3 === 0 || (index && slot.strategy !== timeline[index - 1].strategy) ? escapeHTML(slot.strategy === "unknown" ? "â" : shortSourceName(slot.strategy, names, language)) : ""}</span></button>`;
     }).join("");
-    const temperatures = timeline.map((slot, index) => `<span>${index % 3 === 0 ? `${number(slot.outside_temperature, language, 0)}°` : ""}</span>`).join("");
+    const temperatures = timeline.map((slot, index) => `<span>${index % 3 === 0 ? `${number(slot.outside_temperature, language, 0)}Â°` : ""}</span>`).join("");
     const legend = ["hp", "gas", "hybrid"].filter((kind) => kind === "hybrid" ? slots.some((slot) => slot.strategy === kind) || (names?.hp && names?.gas) : names?.[kind] || slots.some((slot) => slot.strategy === kind)).map((kind) => `<span class="legend-item"><span class="dot ${kind}"></span>${escapeHTML(sourceName(kind, names, language))}</span>`).join("");
-    const list = events.slice(0, 6).map((event) => `<button type="button" class="switch-event" data-hour="${slots.findIndex((slot) => slot.start === event.at)}"><time datetime="${escapeHTML(event.at)}">${escapeHTML(formatTime(event.at, language, timezone, true))}</time><div><div class="switch-name"><span class="dot ${event.to}"></span>${text.to} ${escapeHTML(sourceName(event.to, names, language))}</div><p class="switch-meta">${escapeHTML(money(event.electricity_price, language))}/kWh · ${number(event.outside_temperature, language)} °C</p><p class="switch-explanation">${escapeHTML(switchReason(event, names, language, attributes.source_profiles?.hp?.capacity_kw))}</p></div></button>`).join("");
-    return `${model.cached ? `<p class="cached-advice" role="status">${text.cached}${(attributes.input_validation?.issues || []).map(issue=>`<br>${escapeHTML(issue)}`).join("")}</p>` : ""}<div class="heading"><div><div class="eyebrow">${text.eyebrow}</div><h2>${text.heading}</h2></div><span class="range">${range} · ${text.history}</span></div><div class="next-switch" role="status"><span class="switch-icon" aria-hidden="true">${next ? "↻" : "✓"}</span><div><div class="next-label">${text.next}</div><div class="next-title">${escapeHTML(nextTitle)}</div><p class="next-reason">${escapeHTML(reason)}</p></div></div><div class="timeline-scroll"><div class="timeline-inner" style="--hours:${timeline.length}"><div class="axis" aria-hidden="true">${axis}</div><div class="timeline-track"><div class="bar" aria-label="${text.eyebrow}">${bar}</div>${marker}</div><div class="temperatures" aria-hidden="true">${temperatures}</div></div></div><p class="selected-detail" aria-live="polite">${text.selected}: <b>${escapeHTML(formatTime(selected.start, language, timezone, true))} · ${escapeHTML(selected.strategy === "unknown" ? text.noHistory : sourceName(selected.strategy, names, language))}</b> · ${text.electricity} ${escapeHTML(money(selected.electricity_price, language))}/kWh · ${text.gas} ${escapeHTML(money(model.attributes?.pellet_mode === true ? selected.gas_heat_price : selected.gas_price, language))}/${model.attributes?.pellet_mode === true ? "kWh heat" : "m³"} · ${text.outdoor} ${number(selected.outside_temperature, language)} °C · ${text.target} ${number(selected.target_temperature, language)} °C${selected.gas_estimated ? ` · ${text.estimatedGas}` : ""}</p><div class="legend">${legend}</div><p class="note">${slots.length < 24 ? `${limitNote} ` : ""}${text.published}</p><div class="switch-list">${list}</div><p class="plan-caveat">${text.planned}</p>`;
+    const list = events.slice(0, 6).map((event) => `<button type="button" class="switch-event" data-hour="${slots.findIndex((slot) => slot.start === event.at)}"><time datetime="${escapeHTML(event.at)}">${escapeHTML(formatTime(event.at, language, timezone, true))}</time><div><div class="switch-name"><span class="dot ${event.to}"></span>${text.to} ${escapeHTML(sourceName(event.to, names, language))}</div><p class="switch-meta">${escapeHTML(money(event.electricity_price, language))}/kWh Â· ${number(event.outside_temperature, language)} Â°C</p><p class="switch-explanation">${escapeHTML(switchReason(event, names, language, attributes.source_profiles?.hp?.capacity_kw))}</p></div></button>`).join("");
+    return `${model.cached ? `<p class="cached-advice" role="status">${text.cached}${(attributes.input_validation?.issues || []).map(issue=>`<br>${escapeHTML(issue)}`).join("")}</p>` : ""}<div class="heading"><div><div class="eyebrow">${text.eyebrow}</div><h2>${text.heading}</h2></div><span class="range">${range} Â· ${text.history}</span></div><div class="next-switch" role="status"><span class="switch-icon" aria-hidden="true">${next ? "â»" : "â"}</span><div><div class="next-label">${text.next}</div><div class="next-title">${escapeHTML(nextTitle)}</div><p class="next-reason">${escapeHTML(reason)}</p></div></div><div class="timeline-scroll"><div class="timeline-inner" style="--hours:${timeline.length}"><div class="axis" aria-hidden="true">${axis}</div><div class="timeline-track"><div class="bar" aria-label="${text.eyebrow}">${bar}</div>${marker}</div><div class="temperatures" aria-hidden="true">${temperatures}</div></div></div><p class="selected-detail" aria-live="polite">${text.selected}: <b>${escapeHTML(formatTime(selected.start, language, timezone, true))} · ${escapeHTML(selected.strategy === "unknown" ? text.noHistory : sourceName(selected.strategy, names, language))}</b> · ${language === "nl" ? "Stroomprijs" : "Electricity price"} ${escapeHTML(money(selected.electricity_price, language))}/kWh${finite(selected.hp_heat_price) ? ` · ${language === "nl" ? "Airco-warmte" : "Heat-pump heat"} ${escapeHTML(money(selected.hp_heat_price, language))}/kWh warmte` : ""}${finite(selected.gas_heat_price) ? ` · ${model.attributes?.pellet_mode === true ? (language === "nl" ? "Pelletwarmte" : "Pellet heat") : text.gas} ${escapeHTML(money(selected.gas_heat_price, language))}/kWh warmte` : ""}${finite(selected.hp_hourly_cost) && finite(selected.gas_hourly_cost) ? ` · ${language === "nl" ? "Uurkosten airco/pellet" : "Hourly airco/pellet cost"} ${escapeHTML(money(selected.hp_hourly_cost, language))}/${escapeHTML(money(selected.gas_hourly_cost, language))}` : ""} · ${text.outdoor} ${number(selected.outside_temperature, language)} °C · ${text.target} ${number(selected.target_temperature, language)} °C${selected.gas_estimated ? ` · ${text.estimatedGas}` : ""}</p><div class="legend">${legend}</div><p class="note">${slots.length < 24 ? `${limitNote} ` : ""}${text.published}</p><div class="switch-list">${list}</div><p class="plan-caveat">${text.planned}</p>`;
   }
   _costOverview(attrs, language, timezone) {
     const nl = language === "nl";
@@ -387,10 +387,10 @@ export class SmartHouseHeatingCard extends HTMLElement {
     for(let i=0;i<30;i++){const d=new Date(today);d.setUTCDate(d.getUTCDate()-i);const key=d.toISOString().slice(0,10);const record=byDate.get(key);const label=new Intl.DateTimeFormat(nl?"nl-NL":"en-GB",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(d);days.push({key,label,record});}
     const vals=days.map(d=>d.record?.total_eur).filter(finite),max=Math.max(.01,...vals),sum=vals.reduce((a,b)=>a+b,0),has=days.some(d=>d.record),pellet=attrs.pellet_mode===true;
     const sourceTotals=[{key:"hp",label:t.hp},{key:"gas",label:pellet?t.pellet:t.gas}].map(x=>({...x,value:days.reduce((a,d)=>a+(finite(d.record?.sources?.[x.key])?d.record.sources[x.key]:0),0)}));
-    const summary=`<div class="cost-summary"><div><span>${nl?"Totaal laatste 30 dagen":"Total last 30 days"}</span><strong>${money(sum,language)}</strong></div>${sourceTotals.map(x=>`<div><span>${escapeHTML(x.label)} · ${nl?"30 dagen":"30 days"}</span><strong>${money(x.value,language)}</strong></div>`).join("")}</div>`;
+    const summary=`<div class="cost-summary"><div><span>${nl?"Totaal laatste 30 dagen":"Total last 30 days"}</span><strong>${money(sum,language)}</strong></div>${sourceTotals.map(x=>`<div><span>${escapeHTML(x.label)} Â· ${nl?"30 dagen":"30 days"}</span><strong>${money(x.value,language)}</strong></div>`).join("")}</div>`;
     const chart=`<div class="cost-chart" role="img" aria-label="${t.week}"><div class="cost-chart-bars">${days.map(d=>`<div class="cost-chart-day"><div class="cost-chart-column"><span style="height:${d.record?Math.max(2,d.record.total_eur/max*100):0}%"></span></div><small>${escapeHTML(d.label.split(" ")[0])}</small></div>`).join("")}</div></div>`;
     const cards=days.map(d=>{const r=d.record;const hp=r?.sources?.hp,secondary=r?.sources?.gas;const details=`${finite(hp)&&hp>0?`<span><i class="dot"></i>${t.hp}: ${money(hp,language)}</span>`:""}${finite(secondary)&&secondary>0?`<span><i class="dot gas"></i>${pellet?t.pellet:t.gas}: ${money(secondary,language)}</span>`:""}`;return `<article class="cost-day"><div class="cost-day-head"><strong>${escapeHTML(d.label)}</strong><b>${r?money(r.total_eur,language):t.unavailable}</b></div><div class="cost-track"><span style="width:${r?Math.max(2,r.total_eur/max*100):0}%"></span></div><div class="cost-sources">${details||`<span class="cost-muted">${t.unavailable}</span>`}</div></article>`;}).join("");
-    return `<section class="cost-overview"><header class="advanced-heading"><div class="eyebrow">${t.week}</div><h2>${t.title}</h2><p>${t.intro}</p></header>${has?`${summary}${chart}<div class="cost-days">${cards}</div>`:`<div class="empty" role="status"><strong>${t.noData}</strong></div>`}<p class="note">${nl?"Geschatte kosten · geen werkelijke meterstanden":"Estimated costs · not actual meter readings"}</p></section>`;
+    return `<section class="cost-overview"><header class="advanced-heading"><div class="eyebrow">${t.week}</div><h2>${t.title}</h2><p>${t.intro}</p></header>${has?`${summary}${chart}<div class="cost-days">${cards}</div>`:`<div class="empty" role="status"><strong>${t.noData}</strong></div>`}<p class="note">${nl?"Geschatte kosten Â· geen werkelijke meterstanden":"Estimated costs Â· not actual meter readings"}</p></section>`;
   }
   _advanced(model, text, language, timezone) {
     const attrs = model.attributes;
@@ -410,7 +410,7 @@ export class SmartHouseHeatingCard extends HTMLElement {
         const origin = !model.valid && section === "current_inputs" ? "unavailable" : ["live", "input", "calculated", "estimated", "profile", "unavailable"].includes(metric.origin) ? metric.origin : "unavailable";
         const value = !model.valid && section === "current_inputs" ? null : metric.value;
         const formatted = this._formatMetric(metric.key, value, metric.unit, language, timezone, text);
-        const help = ["heat_pump_model", "boiler_model"].includes(metric.key) ? text.modelHelp : metric.key === "heat_loss_w_m2" ? language === "nl" ? "W/m² bij 20 °C temperatuurverschil; geen W/m²K." : "W/m² at a 20 °C temperature difference; not W/m²K." : "";
+        const help = ["heat_pump_model", "boiler_model"].includes(metric.key) ? text.modelHelp : metric.key === "heat_loss_w_m2" ? language === "nl" ? "W/mÂ² bij 20 Â°C temperatuurverschil; geen W/mÂ²K." : "W/mÂ² at a 20 Â°C temperature difference; not W/mÂ²K." : "";
         return `<tr><th scope="row">${escapeHTML(label)}${help ? `<small class="metric-detail">${escapeHTML(help)}</small>` : ""}</th><td>${escapeHTML(formatted)}</td><td><span class="origin ${origin}">${text[origin]}</span></td></tr>`;
       }).join("");
     }
@@ -422,10 +422,10 @@ export class SmartHouseHeatingCard extends HTMLElement {
     return `<section class="settings-panel"><header class="advanced-heading"><div class="eyebrow">${text.settings || "Instellingen"}</div><h2>${text.settingsTitle || "Instellingen verwarming"}</h2><p>${text.settingsIntro || "Beheer de verwarmingsbronnen, prijzen, planning en veiligheidsinstellingen via de configuratie van deze integratie."}</p></header><button class="control-button" data-action="open-settings" ${available ? "" : "disabled"}>${text.openSettings || "Open integratie-instellingen"}</button></section>`;
   }
   _formatMetric(key, value, unit, language, timezone, text) {
-    if (value === null || value === undefined) return "—";
+    if (value === null || value === undefined) return "â";
     if (typeof value === "boolean") return value ? text.enabled : text.disabled;
-    if (["prices_updated_at", "weather_updated_at"].includes(key)) return Number.isFinite(timestamp(value)) ? formatTime(value, language, timezone, true) : "—";
-    if (key === "weather_location" && typeof value === "object" && !Array.isArray(value)) return `${String(value.provider || "Open-Meteo")} · ${number(value.latitude, language, 4)}, ${number(value.longitude, language, 4)}`;
+    if (["prices_updated_at", "weather_updated_at"].includes(key)) return Number.isFinite(timestamp(value)) ? formatTime(value, language, timezone, true) : "â";
+    if (key === "weather_location" && typeof value === "object" && !Array.isArray(value)) return `${String(value.provider || "Open-Meteo")} Â· ${number(value.latitude, language, 4)}, ${number(value.longitude, language, 4)}`;
     if (key === "boiler_efficiency" && finite(value)) return `${number(value, language)}%`;
     if (String(unit).startsWith("EUR/") && finite(value)) return `${money(value, language)}/${String(unit).slice(4)}`;
     return `${typeof value === "number" ? number(value, language, key === "cop" ? 3 : 2) : String(value)}${unit ? ` ${unit}` : ""}`;
@@ -499,7 +499,7 @@ export class SmartHouseHeatingCardEditor extends HTMLElement {
     const candidates = Object.values(this._hass?.states || {}).filter((state) => state.entity_id?.startsWith("sensor.") && Array.isArray(state.attributes?.slots) && state.attributes?.source_names);
     const known = candidates.some((state) => state.entity_id === this._config.entity);
     const linked = this._hass?.states?.[this._config.entity]?.attributes?.control?.entity_id;
-    const options = `<option value="">${text.selectSensor}</option>${!known && this._config.entity ? `<option value="${escapeHTML(this._config.entity)}">${escapeHTML(this._config.entity)}</option>` : ""}${candidates.map((state) => `<option value="${escapeHTML(state.entity_id)}">${escapeHTML(state.attributes.friendly_name || state.entity_id)} · ${escapeHTML(state.entity_id)}</option>`).join("")}`;
+    const options = `<option value="">${text.selectSensor}</option>${!known && this._config.entity ? `<option value="${escapeHTML(this._config.entity)}">${escapeHTML(this._config.entity)}</option>` : ""}${candidates.map((state) => `<option value="${escapeHTML(state.entity_id)}">${escapeHTML(state.attributes.friendly_name || state.entity_id)} Â· ${escapeHTML(state.entity_id)}</option>`).join("")}`;
     this.shadowRoot.innerHTML = `<style>${EDITOR_STYLES}</style><div class="fields"><label><span>${text.planSensor}</span><select data-key="entity">${options}</select></label>${!candidates.length ? `<p class="note">${text.editorMissing}</p>` : ""}<label><span>${text.title}</span><input data-key="title" value="${escapeHTML(this._config.title || "")}"></label><label class="check"><input type="checkbox" data-key="show_control" ${this._config.show_control ? "checked" : ""}>${text.showControl}</label>${this._config.show_control ? `<label><span>${text.controlEntity}</span><select data-key="control_entity"><option value="">${text.selectControl}</option>${typeof linked === "string" && /^switch\.[a-z0-9_]+$/.test(linked) ? `<option value="${escapeHTML(linked)}">${escapeHTML(linked)}</option>` : ""}</select></label>` : ""}<p class="note">${text.editorHelp}</p></div>`;
     const select = this.shadowRoot.querySelector('[data-key="entity"]'); select.value = this._config.entity || "";
     const control = this.shadowRoot.querySelector('[data-key="control_entity"]'); if (control) control.value = this._config.control_entity || "";
