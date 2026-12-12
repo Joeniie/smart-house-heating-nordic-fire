@@ -35,7 +35,7 @@ def _number(value: Any) -> float | None:
         return None
     try:
         result = float(value)
-    except (ValueError, TypeError, OverflowError):  # fmt: skip
+    except ValueError, TypeError, OverflowError:
         return None
     return result if math.isfinite(result) else None
 
@@ -280,8 +280,6 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
         ("heat_pump_model", profiles["hp"]["model"], None),
         ("heat_pump_capacity_kw", profiles["hp"]["capacity_kw"], "kW"),
         ("cop_correction", profiles["hp"]["cop_correction"], "%"),
-        ("heat_pump_temperature_offset", settings.heat_pump_temperature_offset, "°C"),
-        ("boiler_temperature_offset", settings.boiler_temperature_offset, "°C"),
         ("boiler_enabled", profiles["gas"]["enabled"], None),
         ("boiler_model", profiles["gas"]["model"], None),
         (
@@ -291,25 +289,9 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
             else None,
             "%",
         ),
+        ("gas_energy_kwh_m3", settings.gas_energy_kwh_m3, "kWh/m³"),
     ):
         metric(key, metric_value, unit, "profile", profile_section)
-    if pellet_mode:
-        metric(
-            "pellet_bag_price_eur",
-            options.get("pellet_bag_price_eur", 6.5),
-            "EUR/15 kg",
-            "profile",
-            profile_section,
-        )
-        metric("pellet_energy_kwh_kg", 4.8, "kWh/kg", "profile", profile_section)
-    else:
-        metric(
-            "gas_energy_kwh_m3",
-            settings.gas_energy_kwh_m3,
-            "kWh/m³",
-            "profile",
-            profile_section,
-        )
     metric(
         "heat_loss_w_m2",
         settings.heat_loss_w_m2,
