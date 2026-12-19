@@ -84,6 +84,29 @@ def validate_config(data: dict[str, Any]) -> dict[str, Any]:
         or not 1 <= pellet_price <= 100
     ):
         raise ValueError("Pellet bag price must be between 1 and 100 EUR")
+    for key, low, high in (
+        ("pellet_bag_weight_kg", 1, 50),
+        ("pellet_energy_kwh_per_kg", 3, 6),
+        ("switch_margin_percent", 0, 50),
+        ("pellet_min_cycle_seconds", 0, 14400),
+        ("pellet_off_wait_alert_minutes", 10, 240),
+    ):
+        value = normalized[key]
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or not low <= value <= high
+        ):
+            raise ValueError(f"{key} must be between {low} and {high}")
+    desired = normalized["desired_temperature_entity_id"]
+    if desired is None:
+        normalized["desired_temperature_entity_id"] = desired = ""
+    if desired and (
+        not isinstance(desired, str)
+        or not re.fullmatch(r"(?:input_number|number|sensor)\.[a-z0-9_]+", desired)
+    ):
+        raise ValueError("Select an input_number, number or sensor for the desired temperature")
     for key in ("electricity_price_factor", "gas_price_factor"):
         value = normalized[key]
         if (
@@ -201,6 +224,11 @@ def schema(section: str, values: dict[str, Any]) -> vol.Schema:
                 step = defaults.get("_temperature_step", step)
             add(key, number(low, high, step))
         add("indoor_temperature_entity_id", entity(["sensor", "climate"]), True)
+        add(
+            "desired_temperature_entity_id",
+            entity(["input_number", "number", "sensor"]),
+            True,
+        )
         add("indoor_max_age_seconds", number(30, 14400, 1))
     elif section == "control":
         add(
@@ -236,9 +264,14 @@ def schema(section: str, values: dict[str, Any]) -> vol.Schema:
         add("boiler_entity_id", entity("climate"), True)
         add("pellet_status_entity_id", entity("sensor"), True)
         add("pellet_bag_price_eur", number(1, 100, 0.01))
+        add("pellet_bag_weight_kg", number(1, 50, 0.1))
+        add("pellet_energy_kwh_per_kg", number(3, 6, 0.01))
         add("boiler_efficiency", number(0.1, 1.0, 0.01))
         add("gas_energy_kwh_m3", number(1, 20, 0.01))
         add("min_dwell_seconds", number(60, 7200, 1))
+        add("switch_margin_percent", number(0, 50, 1))
+        add("pellet_min_cycle_seconds", number(0, 14400, 60))
+        add("pellet_off_wait_alert_minutes", number(10, 240, 1))
     return vol.Schema(fields)
 
 
@@ -261,6 +294,7 @@ BASIC_FIELDS = {
     ),
     "room": (
         "indoor_temperature_entity_id",
+        "desired_temperature_entity_id",
         "target_temperature",
         "setback_temperature",
     ),
@@ -277,6 +311,8 @@ ADVANCED_FIELDS = {
         "boiler_model",
         "boiler_efficiency",
         "gas_energy_kwh_m3",
+        "pellet_bag_weight_kg",
+        "pellet_energy_kwh_per_kg",
     ),
     "room_estimate": (
         "weather_entity_id",
@@ -291,6 +327,9 @@ ADVANCED_FIELDS = {
         "max_temperature",
         "indoor_max_age_seconds",
         "min_dwell_seconds",
+        "switch_margin_percent",
+        "pellet_min_cycle_seconds",
+        "pellet_off_wait_alert_minutes",
         "max_data_age_minutes",
         "max_gas_carry_hours",
     ),
@@ -307,6 +346,22 @@ ADVANCED_FIELDS = {
         "gas_fetched_at_attribute",
     ),
 }
+
+
+GAS_ONLY_FIELDS = (
+    "gas_price_entity_id",
+    "gas_energy_kwh_m3",
+    "gas_surcharge",
+    "gas_price_factor",
+    "gas_fetched_at_attribute",
+    "max_gas_carry_hours",
+)
+PELLET_ONLY_FIELDS = (
+    "pellet_bag_weight_kg",
+    "pellet_energy_kwh_per_kg",
+    "pellet_min_cycle_seconds",
+    "pellet_off_wait_alert_minutes",
+)
 
 
 def flat_input(values):
@@ -332,18 +387,19 @@ def ui_schema(name, values):
     )
     fields[marker] = entity("weather")
     wanted = BASIC_FIELDS.get(name, ADVANCED_FIELDS.get(name, ()))
+    pellet = bool(values.get("pellet_status_entity_id"))
+    boiler = values.get("boiler_enabled", True)
+    # A pellet stove has no gas tariff; a gas boiler has no pellet bags.
+    hidden = set(PELLET_ONLY_FIELDS) if not pellet else set()
+    if pellet or not boiler:
+        hidden |= set(GAS_ONLY_FIELDS)
     return vol.Schema(
         {
             key: value
             for field in wanted
+            if field not in hidden
             for key, value in fields.items()
             if key.schema == field
-            and not (
-                field == "gas_price_entity_id"
-                and (
-                    not values.get("boiler_enabled", True) or values.get("pellet_status_entity_id")
-                )
-            )
         }
     )
 
@@ -616,7 +672,7 @@ class MappingReadinessFlowMixin:
                 data = getattr(self, "_review_data", None) or self._schedule_context()
                 self._heating_test_task = self.hass.async_create_task(
                     runtime.async_test_controls(data, Context(user_id=self.context.get("user_id"))),
-                    "Smart house heating device test",
+                    "Smart House Heating – Nordic Fire device test",
                 )
                 return await self.async_step_test_running()
         return self.async_show_form(
@@ -929,6 +985,8 @@ class SmartHouseHeatingFlow(ScheduleFlowMixin, config_entries.ConfigFlow, domain
             user_input = {}
         if user_input is not None:
             user_input = flat_input(user_input)
+            if section == "room":
+                user_input.setdefault("desired_temperature_entity_id", "")
             self._data.update(user_input)
             if section == "sources":
                 self._data = reuse_device_details(self.hass, self._data)
@@ -1047,6 +1105,9 @@ class SmartHouseHeatingOptionsFlow(ScheduleFlowMixin, config_entries.OptionsFlow
                 "room_estimate": ["weather_entity_id"],
             }.get(section, []):
                 values.pop(key, None)
+            if section == "room":
+                # An omitted helper means "no manual target", not the default.
+                user_input.setdefault("desired_temperature_entity_id", "")
             try:
                 candidate = {**values, **user_input}
                 if section == "custom_prices":

@@ -14,16 +14,16 @@ This repository uses its own Home Assistant integration domain: `smart_house_hea
 4. Find **Smart House Heating – Nordic Fire** in HACS and install it.
 5. Restart Home Assistant, then add the integration under **Settings → Devices & services**.
 
-The integration manifest version matches the published GitHub beta tag. Install the latest beta through HACS using the custom repository steps above.
+The integration manifest version matches the published GitHub tag. Beta releases (for example `v0.5.0-beta.1`) are published as GitHub pre-releases: in HACS, open the integration, choose **Redownload** and enable **Show beta versions** to select one.
 
 ## Intended installation and equipment
 
 This adaptation is maintained around one Home Assistant installation and its heating equipment. The current intended setup includes:
 
-- LG air conditioner as the heat-pump source
+- LG air conditioner as the heat-pump source (select the actual climate entity during setup)
 - Nordic Fire Tjallmo pellet stove as a separate pellet source, exposed as `climate.pelletkachel`
 - Pellet status sensor: `sensor.pelletkachel_status`
-- An LG air conditioner as the alternative heat source (select the actual climate entity during setup)
+- Optional manual comfort-target helper, by default `input_number.gewenste_kamertemperatuur`
 
 Entity IDs are installation-specific; select the matching entities from your own Home Assistant instance during configuration. This repository is not presented as a manufacturer-supported or universally validated Nordic Fire integration.
 
@@ -35,15 +35,45 @@ A stable room-temperature reading is valid even when its numeric value does not 
 
 The pellet status sensor is authoritative for pellet-stove readiness. Only an explicit `OFF` state permits the alternative heat source to start after the pellet stove has been stopped. `FINAL CLEANING` remains a shutdown phase and blocks the alternative source until the sensor actually reports `OFF`; elapsed time alone is never sufficient. Startup states must not trigger duplicate commands. `STAND-BY` is treated as ambiguous and is not equivalent to `OFF`. Unknown or unavailable status must not be interpreted as safe.
 
+If the stove does not report `OFF` within a configurable time after a stop request (default 45 minutes), a Home Assistant notification is shown. The other heat source stays blocked until the sensor reports `OFF`.
+
 ## Pellet-fuel cost calculation
 
-**Only the price per bag is configurable in Home Assistant.** The default is €6.50 per bag; you can change this amount in the integration settings to match what you pay.
+The price per bag is set under **Configure → Heating sources** (default €6.50). Bag weight (default 15 kg), energy content (default 4.8 kWh/kg) and stove efficiency (default 90%) are under **Configure → Advanced → Device profile**. With the defaults, the cost is approximately €0.1003 per kWh of useful heat. The defaults are assumptions for this installation, not product specifications.
 
-The calculation uses fixed assumptions of 15 kg per bag, 4.8 kWh of energy per kg and 90% stove efficiency. These values are not separate Home Assistant settings. With the default bag price of €6.50, the calculated cost is approximately €0.1003 per kWh of useful heat. The fixed values are assumptions for this installation, not universal product specifications.
+If the pellet status sensor has a `fuel_price_eur` attribute, that value is used as a live **price per bag** instead of the configured price. Values outside €1–€100 are ignored.
+
+Estimated daily costs are recorded whenever a source is actually heating, also in advice mode. For the pellet stove, the integration also estimates the number of bags burned (sensor *Estimated pellet bags today* and the cost overview on the dashboard). These are model estimates, not meter readings.
+
+## Manual comfort target
+
+Under **Configure → Room temperature** you can select a helper (`input_number`, `number` or `sensor`) with your desired room temperature. While it has a valid value (5–30 °C), it is used for every planned hour instead of the weekly schedule. Leave the field empty to use only the schedule. Existing installations keep using `input_number.gewenste_kamertemperatuur`.
+
+## Avoiding unnecessary source changes
+
+Autonomous control uses two extra guards, both under **Configure → Advanced → Temperature and freshness limits**:
+
+- **Switch margin** (default 10%): the current source is kept unless the other source is at least this much cheaper per hour.
+- **Pellet stove minimum cycle time** (default 1 hour): after the integration starts or stops the pellet stove, it keeps that state at least this long. Right after enabling autonomous control the stove's history is unknown, so no hold is applied.
+
+Safety stops (temperature limits, stale data, manual changes, the pellet interlock) always apply immediately. The dashboard shows why control is holding or waiting.
 
 ## Operating guidance
 
 Start by checking the integration in advice mode. Verify entity selection, price data and recommendations before considering any autonomous source switching. The code and CI tests do not replace commissioning and cautious validation on the actual heating equipment.
+
+## Development
+
+```bash
+pip install 'homeassistant==2026.11.3' -r requirements-dev.txt
+ruff check custom_components tests && ruff format --check custom_components tests
+pytest -q
+node --test tests/frontend/*.test.mjs
+```
+
+Install the pre-commit hook once with `pip install pre-commit && pre-commit install`; it runs ruff on every commit.
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## License
 

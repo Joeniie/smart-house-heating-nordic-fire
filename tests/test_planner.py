@@ -281,3 +281,12 @@ def test_source_model_is_optional_text_and_preserves_positional_arguments():
     assert source.capacity_kw == 3.0
     with pytest.raises(ValueError, match="model must be text"):
         Source("gas", "Custom", model=None)
+
+
+def test_cold_room_warmup_is_only_counted_in_the_current_hour():
+    plan = build_plan(Settings(), forecast(), NOW, 17.0, current_target=20.0)
+    warm = build_plan(Settings(), forecast(), NOW, 20.0, current_target=20.0)
+    assert plan.slots[0].heat_demand_kw > warm.slots[0].heat_demand_kw
+    assert [slot.heat_demand_kw for slot in plan.slots[1:]] == [
+        slot.heat_demand_kw for slot in warm.slots[1:]
+    ]

@@ -21,11 +21,17 @@ SENSORS = {
     "control_readiness": ("Control readiness", None),
     "control_status": ("Control status", None),
     "next_switch": ("Next source change", None),
+    "pellet_bags_today": ("Estimated pellet bags today", "bags"),
 }
+PELLET_ONLY = {"pellet_bags_today"}
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities(HeatingSensor(entry.runtime_data, key) for key in SENSORS)
+    coordinator = entry.runtime_data
+    pellet = bool(coordinator.options.get("pellet_status_entity_id"))
+    async_add_entities(
+        HeatingSensor(coordinator, key) for key in SENSORS if pellet or key not in PELLET_ONLY
+    )
 
 
 class HeatingSensor(CoordinatorEntity, SensorEntity):
@@ -54,6 +60,11 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
         self.key = key
         self._attr_unique_id = f"{coordinator.entry.entry_id}_{key}"
         self._attr_name, self._attr_native_unit_of_measurement = SENSORS[key]
+        if key == "gas_heat_price" and coordinator.options.get("pellet_status_entity_id"):
+            self._attr_name = "Pellet stove heat price"
+        if key == "pellet_bags_today":
+            self._attr_icon = "mdi:sack"
+            self._attr_suggested_display_precision = 2
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.entry.entry_id)},
             name=coordinator.options["name"],
@@ -71,6 +82,9 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
             return "ready" if self.coordinator.readiness()["ready"] else "blocked"
         if self.key == "control_status":
             return self.coordinator.controller.reason
+        if self.key == "pellet_bags_today":
+            today = self.coordinator.today_costs()
+            return round(float(today.get("pellet_bags", 0)), 3) if today else 0
         if self.key == "next_switch":
             return next(
                 (
@@ -104,5 +118,8 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
                 "recovery_pending": not controller.armed and controller.recovery_pending,
                 "last_error": controller.last_error,
                 "data_error": self.coordinator.last_error,
+                "switch_guard": getattr(self.coordinator, "switch_guard", None),
+                "pellet_interlock": getattr(self.coordinator, "interlock_reason", None),
+                "pellet_waiting_since": getattr(self.coordinator, "_pellet_wait_since", None),
             }
         return None

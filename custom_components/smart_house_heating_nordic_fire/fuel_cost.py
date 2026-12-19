@@ -23,9 +23,17 @@ class PelletFuel:
 
     @classmethod
     def from_options(cls, options: dict) -> PelletFuel:
-        """Build pellet fuel parameters from the integration options."""
+        """Build pellet fuel parameters from the integration options.
+
+        The stove efficiency reuses the source profile's ``boiler_efficiency``
+        option, so a single value describes the configured stove.
+        """
+        defaults = cls()
         return cls(
-            price_per_bag_eur=options.get("pellet_bag_price_eur", 6.50),
+            price_per_bag_eur=options.get("pellet_bag_price_eur", defaults.price_per_bag_eur),
+            bag_weight_kg=options.get("pellet_bag_weight_kg", defaults.bag_weight_kg),
+            energy_kwh_per_kg=options.get("pellet_energy_kwh_per_kg", defaults.energy_kwh_per_kg),
+            efficiency=options.get("boiler_efficiency", defaults.efficiency),
         )
 
     def __post_init__(self) -> None:
@@ -80,13 +88,3 @@ def heat_pump_cost_per_useful_kwh(
     if cop <= 0:
         raise ValueError("COP must be greater than zero")
     return electricity_price_eur_per_kwh / cop
-
-
-def compare_heat_costs(
-    pellet: PelletFuel,
-    electricity_price_eur_per_kwh: float,
-    cop: float,
-) -> str:
-    """Return the cheapest heat source; ties prefer pellets for stable operation."""
-    heat_pump_cost = heat_pump_cost_per_useful_kwh(electricity_price_eur_per_kwh, cop)
-    return "pellet" if pellet.cost_per_useful_kwh <= heat_pump_cost else "heat_pump"

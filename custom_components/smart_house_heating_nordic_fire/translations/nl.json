@@ -33,12 +33,14 @@
         "data": {
           "target_temperature": "Doorlopende comforttemperatuur (°C)",
           "setback_temperature": "Verlaagde temperatuur buiten comfortperioden (°C)",
-          "indoor_temperature_entity_id": "Kamertemperatuur van sensor of thermostaat"
+          "indoor_temperature_entity_id": "Kamertemperatuur van sensor of thermostaat",
+          "desired_temperature_entity_id": "Helper voor gewenste kamertemperatuur (optioneel)"
         },
         "data_description": {
           "target_temperature": "Comforttemperatuur als er geen planningsperioden zijn. Kies een waarde die uw thermostaat ondersteunt.",
           "setback_temperature": "Voor de gekozen warmtebron buiten comfortperioden. Niet-gekozen bronnen gaan uit. Houd deze tussen de ondergrens en de comforttemperatuur.",
-          "indoor_temperature_entity_id": "Gebruik een bestaande meting in °C voor deze kamer. Vereist voor autonome regeling."
+          "indoor_temperature_entity_id": "Gebruik een bestaande meting in °C voor deze kamer. Vereist voor autonome regeling.",
+          "desired_temperature_entity_id": "Een input_number (of number/sensor) met je handmatige comforttemperatuur in °C. Zolang deze een waarde heeft, geldt die voor elk gepland uur in plaats van het weekschema. Laat leeg om alleen het schema te gebruiken."
         }
       },
       "sources": {
@@ -58,7 +60,7 @@
           "boiler_enabled": "Neem de Nordic Fire-pelletkachel op in de prijsvergelijking en planning.",
           "boiler_entity_id": "Selecteer climate.pelletkachel. Laat leeg voor alleen advies; voor autonome regeling is de thermostaat nodig.",
           "pellet_status_entity_id": "Selecteer sensor.pelletkachel_status. Alleen de status OFF geeft na uitschakelen toestemming om de airco te starten. STAND-BY en FINAL CLEANING zijn niet voldoende.",
-          "pellet_bag_price_eur": "Vul zelf de actuele prijs per zak in. Alleen deze prijs is instelbaar; de berekening gebruikt vaste aannames van 15 kg per zak, 4,8 kWh/kg en 90% rendement."
+          "pellet_bag_price_eur": "Vul de actuele prijs per zak in. Zakgewicht, energie-inhoud en rendement staan onder Configureren → Geavanceerd → Apparaatprofiel. Een attribuut fuel_price_eur op de statussensor (prijs per zak, 1–100 EUR) gaat boven deze waarde."
         }
       },
       "schedule": {
@@ -125,7 +127,7 @@
       },
       "control": {
         "title": "Verwarmingsmodus",
-        "description": "**Kies wie de verwarming bestuurt.**\n\n**Alleen advies:** bekijk prijzen en planning.\n\n**Autonoom:** mag gekoppelde verwarmingen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. Centrale Gas/CV heating kan andere kamers beïnvloeden. Handmatige wijzigingen pauzeren de regeling.\n\nOpslaan start de regeling niet. Schakel deze daarna zelf in op het dashboard. Na herstart blijft deze uit.",
+        "description": "**Kies wie de verwarming bestuurt.**\n\n**Alleen advies:** bekijk prijzen en planning.\n\n**Autonoom:** mag gekoppelde verwarmingen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. De pelletkachel wordt alleen gestart of vrijgegeven als de statussensor dat toestaat. Handmatige wijzigingen pauzeren de regeling.\n\nOpslaan start de regeling niet. Schakel deze daarna zelf in op het dashboard. Na herstart blijft deze uit.",
         "data": {
           "control_mode": "Verwarmingsmodus",
           "autonomous_confirmed": "Ik sta aan/uit schakelen en temperatuurwijzigingen toe",
@@ -183,7 +185,10 @@
           "indoor_max_age_seconds": "Maximale leeftijd van de binnenmeting (seconden)",
           "min_dwell_seconds": "Minimale tijd tussen bronwisselingen (seconden)",
           "max_data_age_minutes": "Maximale ouderdom stroom-/weerdata (minuten)",
-          "max_gas_carry_hours": "Maximale leeftijd voor het doortrekken van gastarieven (uur)"
+          "max_gas_carry_hours": "Maximale leeftijd voor het doortrekken van gastarieven (uur)",
+          "switch_margin_percent": "Wisselmarge (%)",
+          "pellet_min_cycle_seconds": "Minimale cyclustijd pelletkachel (seconden)",
+          "pellet_off_wait_alert_minutes": "Melding pelletkachel niet uit (minuten)"
         },
         "data_description": {
           "min_temperature": "Begrenst de ingestelde doelen. Als de gemeten kamertemperatuur onder deze grens daalt, pauzeert de optimalisatie en worden eerdere doelen zo mogelijk hersteld. Handmatige wijzigingen blijven behouden. Dit is geen zelfstandige vorstbeveiliging.",
@@ -191,7 +196,10 @@
           "indoor_max_age_seconds": "Standaard 1800 seconden (30 minuten). De ingestelde reactie op een verlopen meting staat onder Verwarmingsmodus.",
           "min_dwell_seconds": "Minimale wachttijd voordat een andere actieve bron wordt gekozen. Nieuwe planningstemperaturen en veiligheidsstops gelden direct.",
           "max_data_age_minutes": "Stroommeldingen, opgehaalde prijsdata en het weer moeten actueel blijven. Het gastarief heeft een eigen maximale geldigheidsduur.",
-          "max_gas_carry_hours": "Het laatst gepubliceerde gastarief mag binnen deze leeftijdsgrens opnieuw worden gebruikt. Toekomstige waarden worden gemarkeerd als schattingen, niet als bevestigde gasprijzen voor morgen. Gebruik 0 om hergebruik uit te schakelen."
+          "max_gas_carry_hours": "Het laatst gepubliceerde gastarief mag binnen deze leeftijdsgrens opnieuw worden gebruikt. Toekomstige waarden worden gemarkeerd als schattingen, niet als bevestigde gasprijzen voor morgen. Gebruik 0 om hergebruik uit te schakelen.",
+          "switch_margin_percent": "Blijf op de huidige bron tenzij de andere per uur minstens zoveel procent goedkoper is. Voorkomt heen-en-weer schakelen bij kleine prijsverschillen. 0 schakelt dit uit.",
+          "pellet_min_cycle_seconds": "Nadat de autonome regeling de pelletkachel aan- of uitzet, blijft die stand minstens zo lang. Standaard 3600 (1 uur). Veiligheidsstops gelden altijd direct.",
+          "pellet_off_wait_alert_minutes": "Toon een melding als de kachel zo lang na een stopverzoek nog geen OFF meldt. De andere warmtebron blijft zolang geblokkeerd."
         },
         "description": "Deze grenzen blijven actief in autonome regeling. Apparaatgrenzen en temperatuursstappen worden rechtstreeks uit de thermostaten gelezen."
       },
@@ -232,20 +240,24 @@
         "description": "Pas alleen aan als uw apparaat afwijkt van de voorbeeldwaarden. Raadpleeg de apparaatdocumentatie."
       },
       "gas_profile": {
-        "title": "Gas/CV heating · apparaatprofiel",
+        "title": "Pelletkachel · apparaatprofiel",
         "data": {
-          "boiler_name": "Naam van de gas-/cv-verwarming",
-          "boiler_model": "Merk en model van de gas-/cv-verwarming",
-          "boiler_efficiency": "Rendement van de gas-/cv-verwarming (fractie)",
-          "gas_energy_kwh_m3": "Energie-inhoud van gas (kWh/m³)"
+          "boiler_name": "Naam van de pelletkachel",
+          "boiler_model": "Merk en model van de pelletkachel",
+          "boiler_efficiency": "Rendement van de kachel (fractie)",
+          "gas_energy_kwh_m3": "Energie-inhoud van gas (kWh/m³)",
+          "pellet_bag_weight_kg": "Gewicht per zak pellets (kg)",
+          "pellet_energy_kwh_per_kg": "Energie-inhoud pellets (kWh/kg)"
         },
         "data_description": {
-          "boiler_name": "Een herkenbare naam, bijvoorbeeld Gas-/cv-verwarming.",
-          "boiler_model": "Websitevoorbeeld: Intergas 28/24A. Controleer het typeplaatje of de handleiding; dit voorbeeld is geen bevestiging van uw apparaat of specificaties.",
-          "boiler_efficiency": "Fractie: 0,90 = 90%. Dit is het websitevoorbeeld; controleer documentatie of installateursgegevens op dezelfde energiebasis als de gasinhoud.",
-          "gas_energy_kwh_m3": "Websitevoorbeeld: 9,77 kWh per m³ gas. Controleer de energie-inhoud en eenheden in uw brandstof-/contractgegevens."
+          "boiler_name": "Een herkenbare naam, bijvoorbeeld Pelletkachel.",
+          "boiler_model": "Optioneel, bijvoorbeeld Nordic Fire Tjallmo.",
+          "boiler_efficiency": "Fractie: 0,90 = 90%. Controleer de documentatie van de kachel.",
+          "gas_energy_kwh_m3": "Websitevoorbeeld: 9,77 kWh per m³ gas. Controleer de energie-inhoud en eenheden in uw brandstof-/contractgegevens.",
+          "pellet_bag_weight_kg": "Meestal 15 kg.",
+          "pellet_energy_kwh_per_kg": "Meestal ongeveer 4,8 kWh/kg voor ENplus A1-pellets."
         },
-        "description": "Pas deze voorbeeldwaarden aan met uw apparaat- en gasdocumentatie."
+        "description": "Pas deze waarden aan op je kachel en pellets. Gasvelden zijn verborgen zolang er een pelletstatussensor is ingesteld."
       },
       "price_format": {
         "title": "Prijsformaat",
@@ -333,28 +345,34 @@
         "data": {
           "target_temperature": "Doorlopende comforttemperatuur (°C)",
           "setback_temperature": "Verlaagde temperatuur buiten comfortperioden (°C)",
-          "indoor_temperature_entity_id": "Kamertemperatuur van sensor of thermostaat"
+          "indoor_temperature_entity_id": "Kamertemperatuur van sensor of thermostaat",
+          "desired_temperature_entity_id": "Helper voor gewenste kamertemperatuur (optioneel)"
         },
         "data_description": {
           "target_temperature": "Comforttemperatuur als er geen planningsperioden zijn. Kies een waarde die uw thermostaat ondersteunt.",
           "setback_temperature": "Voor de gekozen warmtebron buiten comfortperioden. Niet-gekozen bronnen gaan uit. Houd deze tussen de ondergrens en de comforttemperatuur.",
-          "indoor_temperature_entity_id": "Gebruik een bestaande meting in °C voor deze kamer. Vereist voor autonome regeling."
+          "indoor_temperature_entity_id": "Gebruik een bestaande meting in °C voor deze kamer. Vereist voor autonome regeling.",
+          "desired_temperature_entity_id": "Een input_number (of number/sensor) met je handmatige comforttemperatuur in °C. Zolang deze een waarde heeft, geldt die voor elk gepland uur in plaats van het weekschema. Laat leeg om alleen het schema te gebruiken."
         }
       },
       "sources": {
         "title": "Verwarmingsbronnen",
-        "description": "Kies de verwarmingen voor deze kamer en koppel hun bestaande thermostaten. Namen en apparaatmodellen worden waar beschikbaar uit HA overgenomen. Controleer de voorbeeldprestaties onder Geavanceerd → Apparaatprofielen.",
+        "description": "Kies de verwarmingen voor deze kamer. Koppel de bestaande thermostaat van de LG-airco en de Nordic Fire-pelletkachel. De pelletstatussensor bepaalt wanneer de kachel volledig uit is. De pelletprijs per zak is instelbaar.",
         "data": {
           "heat_pump_enabled": "Warmtepomp (airco) opnemen",
           "heat_pump_entity_id": "Warmtepomp-/aircothermostaat (optioneel voor advies)",
-          "boiler_enabled": "Gas-/cv-verwarming opnemen",
-          "boiler_entity_id": "Thermostaat voor gas-/cv-verwarming (optioneel voor advies)"
+          "boiler_enabled": "Pelletkachel (Nordic Fire) opnemen",
+          "boiler_entity_id": "Thermostaat van de pelletkachel",
+          "pellet_status_entity_id": "Statussensor van de pelletkachel",
+          "pellet_bag_price_eur": "Prijs per zak pellets (€)"
         },
         "data_description": {
           "heat_pump_enabled": "Neem de warmtepomp (airco) op in de prijsvergelijking en planning.",
           "heat_pump_entity_id": "Kies de bestaande Airco/warmtepomp-entiteit. Uit is toegestaan; de autonome regeling kan deze starten.",
-          "boiler_enabled": "Neem gas-/cv-verwarming op in de prijsvergelijking en planning.",
-          "boiler_entity_id": "Kies de bestaande thermostaat voor gas-/cv-verwarming. Laat leeg voor alleen advies. Koppel elk apparaat aan één bron en één zone."
+          "boiler_enabled": "Neem de Nordic Fire-pelletkachel op in de prijsvergelijking en planning.",
+          "boiler_entity_id": "Selecteer climate.pelletkachel. Laat leeg voor alleen advies; voor autonome regeling is de thermostaat nodig.",
+          "pellet_status_entity_id": "Selecteer sensor.pelletkachel_status. Alleen de status OFF geeft na uitschakelen toestemming om de airco te starten. STAND-BY en FINAL CLEANING zijn niet voldoende.",
+          "pellet_bag_price_eur": "Vul de actuele prijs per zak in. Zakgewicht, energie-inhoud en rendement staan onder Configureren → Geavanceerd → Apparaatprofiel. Een attribuut fuel_price_eur op de statussensor (prijs per zak, 1–100 EUR) gaat boven deze waarde."
         }
       },
       "schedule": {
@@ -421,7 +439,7 @@
       },
       "control": {
         "title": "Verwarmingsmodus",
-        "description": "**Kies wie de verwarming bestuurt.**\n\n**Alleen advies:** bekijk prijzen en planning.\n\n**Autonoom:** mag gekoppelde verwarmingen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. Centrale Gas/CV heating kan andere kamers beïnvloeden. Handmatige wijzigingen pauzeren de regeling.\n\nOpslaan start de regeling niet. Schakel deze daarna zelf in op het dashboard. Na herstart blijft deze uit.",
+        "description": "**Kies wie de verwarming bestuurt.**\n\n**Alleen advies:** bekijk prijzen en planning.\n\n**Autonoom:** mag gekoppelde verwarmingen aan/uit zetten en doeltemperaturen aanpassen volgens de planning. De pelletkachel wordt alleen gestart of vrijgegeven als de statussensor dat toestaat. Handmatige wijzigingen pauzeren de regeling.\n\nOpslaan start de regeling niet. Schakel deze daarna zelf in op het dashboard. Na herstart blijft deze uit.",
         "data": {
           "control_mode": "Verwarmingsmodus",
           "autonomous_confirmed": "Ik sta aan/uit schakelen en temperatuurwijzigingen toe",
@@ -479,7 +497,10 @@
           "indoor_max_age_seconds": "Maximale leeftijd van de binnenmeting (seconden)",
           "min_dwell_seconds": "Minimale tijd tussen bronwisselingen (seconden)",
           "max_data_age_minutes": "Maximale ouderdom stroom-/weerdata (minuten)",
-          "max_gas_carry_hours": "Maximale leeftijd voor het doortrekken van gastarieven (uur)"
+          "max_gas_carry_hours": "Maximale leeftijd voor het doortrekken van gastarieven (uur)",
+          "switch_margin_percent": "Wisselmarge (%)",
+          "pellet_min_cycle_seconds": "Minimale cyclustijd pelletkachel (seconden)",
+          "pellet_off_wait_alert_minutes": "Melding pelletkachel niet uit (minuten)"
         },
         "data_description": {
           "min_temperature": "Begrenst de ingestelde doelen. Als de gemeten kamertemperatuur onder deze grens daalt, pauzeert de optimalisatie en worden eerdere doelen zo mogelijk hersteld. Handmatige wijzigingen blijven behouden. Dit is geen zelfstandige vorstbeveiliging.",
@@ -487,7 +508,10 @@
           "indoor_max_age_seconds": "Standaard 1800 seconden (30 minuten). De ingestelde reactie op een verlopen meting staat onder Verwarmingsmodus.",
           "min_dwell_seconds": "Minimale wachttijd voordat een andere actieve bron wordt gekozen. Nieuwe planningstemperaturen en veiligheidsstops gelden direct.",
           "max_data_age_minutes": "Stroommeldingen, opgehaalde prijsdata en het weer moeten actueel blijven. Het gastarief heeft een eigen maximale geldigheidsduur.",
-          "max_gas_carry_hours": "Het laatst gepubliceerde gastarief mag binnen deze leeftijdsgrens opnieuw worden gebruikt. Toekomstige waarden worden gemarkeerd als schattingen, niet als bevestigde gasprijzen voor morgen. Gebruik 0 om hergebruik uit te schakelen."
+          "max_gas_carry_hours": "Het laatst gepubliceerde gastarief mag binnen deze leeftijdsgrens opnieuw worden gebruikt. Toekomstige waarden worden gemarkeerd als schattingen, niet als bevestigde gasprijzen voor morgen. Gebruik 0 om hergebruik uit te schakelen.",
+          "switch_margin_percent": "Blijf op de huidige bron tenzij de andere per uur minstens zoveel procent goedkoper is. Voorkomt heen-en-weer schakelen bij kleine prijsverschillen. 0 schakelt dit uit.",
+          "pellet_min_cycle_seconds": "Nadat de autonome regeling de pelletkachel aan- of uitzet, blijft die stand minstens zo lang. Standaard 3600 (1 uur). Veiligheidsstops gelden altijd direct.",
+          "pellet_off_wait_alert_minutes": "Toon een melding als de kachel zo lang na een stopverzoek nog geen OFF meldt. De andere warmtebron blijft zolang geblokkeerd."
         },
         "description": "Deze grenzen blijven actief in autonome regeling. Apparaatgrenzen en temperatuursstappen worden rechtstreeks uit de thermostaten gelezen."
       },
@@ -528,20 +552,24 @@
         "description": "Pas alleen aan als uw apparaat afwijkt van de voorbeeldwaarden. Raadpleeg de apparaatdocumentatie."
       },
       "gas_profile": {
-        "title": "Gas/CV heating · apparaatprofiel",
+        "title": "Pelletkachel · apparaatprofiel",
         "data": {
-          "boiler_name": "Naam van de gas-/cv-verwarming",
-          "boiler_model": "Merk en model van de gas-/cv-verwarming",
-          "boiler_efficiency": "Rendement van de gas-/cv-verwarming (fractie)",
-          "gas_energy_kwh_m3": "Energie-inhoud van gas (kWh/m³)"
+          "boiler_name": "Naam van de pelletkachel",
+          "boiler_model": "Merk en model van de pelletkachel",
+          "boiler_efficiency": "Rendement van de kachel (fractie)",
+          "gas_energy_kwh_m3": "Energie-inhoud van gas (kWh/m³)",
+          "pellet_bag_weight_kg": "Gewicht per zak pellets (kg)",
+          "pellet_energy_kwh_per_kg": "Energie-inhoud pellets (kWh/kg)"
         },
         "data_description": {
-          "boiler_name": "Een herkenbare naam, bijvoorbeeld Gas-/cv-verwarming.",
-          "boiler_model": "Websitevoorbeeld: Intergas 28/24A. Controleer het typeplaatje of de handleiding; dit voorbeeld is geen bevestiging van uw apparaat of specificaties.",
-          "boiler_efficiency": "Fractie: 0,90 = 90%. Dit is het websitevoorbeeld; controleer documentatie of installateursgegevens op dezelfde energiebasis als de gasinhoud.",
-          "gas_energy_kwh_m3": "Websitevoorbeeld: 9,77 kWh per m³ gas. Controleer de energie-inhoud en eenheden in uw brandstof-/contractgegevens."
+          "boiler_name": "Een herkenbare naam, bijvoorbeeld Pelletkachel.",
+          "boiler_model": "Optioneel, bijvoorbeeld Nordic Fire Tjallmo.",
+          "boiler_efficiency": "Fractie: 0,90 = 90%. Controleer de documentatie van de kachel.",
+          "gas_energy_kwh_m3": "Websitevoorbeeld: 9,77 kWh per m³ gas. Controleer de energie-inhoud en eenheden in uw brandstof-/contractgegevens.",
+          "pellet_bag_weight_kg": "Meestal 15 kg.",
+          "pellet_energy_kwh_per_kg": "Meestal ongeveer 4,8 kWh/kg voor ENplus A1-pellets."
         },
-        "description": "Pas deze voorbeeldwaarden aan met uw apparaat- en gasdocumentatie."
+        "description": "Pas deze waarden aan op je kachel en pellets. Gasvelden zijn verborgen zolang er een pelletstatussensor is ingesteld."
       },
       "price_format": {
         "title": "Prijsformaat",
@@ -561,7 +589,7 @@
           "user": "Zone en prijsaanbieder",
           "price_format": "Automatisch of aangepast prijsformaat",
           "heat_pump_profile": "Apparaatprofiel: Warmtepomp (Airco)",
-          "gas_profile": "Apparaatprofiel: Gas/CV heating",
+          "gas_profile": "Apparaatprofiel: pelletkachel",
           "room_estimate": "Weer en kamerschattingen",
           "safety": "Regelgrenzen",
           "tariff_details": "Tariefcorrecties",

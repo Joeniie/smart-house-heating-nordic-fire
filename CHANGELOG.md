@@ -1,0 +1,29 @@
+# Changelog
+
+## 0.5.0-beta.1
+
+### Fixed
+- CI: the Tests workflow ran `tests/frontend/*.test.mjs`, which did not exist, so the job failed before `pytest` ran. Frontend tests for the dashboard card are now included.
+- Cost accounting did not count the pellet stove as active when its status sensor reported `WORK`; it only looked for `RUNNING`/`HEATING`, which Nordic Fire does not report.
+- The forward plan added warm-up demand for a cold room to every one of the 24 hours. It now applies only to the current hour, so later hourly cost estimates are no longer too high.
+- The options screen *Heating sources* had no labels for the pellet status sensor and the bag price.
+- Version numbers are consistent again (manifest, `const.py`, `pyproject.toml`).
+
+### Changed
+- The integration is called **Smart House Heating – Nordic Fire** in HACS and Home Assistant, so it can be told apart from upstream.
+- Default source names are *Airco* and *Pelletkachel*, without example models. Existing installations keep their stored names.
+- Gas-only settings (gas price, energy content, surcharge, carry-over) are hidden while a pellet status sensor is configured. Texts on the dashboard and in the configuration refer to the pellet stove instead of gas/CV heating.
+- The manual comfort-target helper is now a setting (*Room temperature*). It defaults to `input_number.gewenste_kamertemperatuur` and can be left empty.
+- Bag weight, pellet energy content and stove efficiency can be configured under *Advanced → Device profile*. The stove efficiency reuses the existing efficiency setting.
+- A `fuel_price_eur` attribute on the status sensor is documented as a live price per bag and is only used within €1–€100.
+
+### Added
+- **Switch margin** (default 10%): autonomous control keeps the current source unless the other is clearly cheaper.
+- **Pellet stove minimum cycle time** (default 1 hour) after the integration starts or stops the stove.
+- Notification when the pellet stove has not reported `OFF` within a set time (default 45 minutes) after a stop request.
+- Sensor *Estimated pellet bags today* and a 30-day bag estimate in the dashboard cost overview.
+- The dashboard and the *Control status* sensor show why control is holding or waiting (switch margin, minimum cycle, pellet interlock).
+- `.gitignore`, a ruff pre-commit configuration and this changelog.
+
+### Removed
+- `pellet_planner.py` and `compare_heat_costs()`: they were only used by tests; the planner already compares pellet and heat-pump costs.

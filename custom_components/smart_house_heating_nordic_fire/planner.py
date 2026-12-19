@@ -236,12 +236,15 @@ def build_plan(
             if current_target is not None
             else temperature_at(settings, now if index == 0 else slot_start)
         )
+        # Only the current hour starts from the measured room temperature.
+        # Later hours assume the room has reached its target, so a cold room
+        # does not add warm-up demand (and cost) to every planned hour.
         result = compute_snapshot(
             settings,
             electricity,
             gas,
             outside,
-            inside,
+            inside if index == 0 else max(inside, target),
             target,
             pellet_cost_per_useful_kwh,
         )

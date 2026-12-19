@@ -117,13 +117,9 @@ class ScheduleWindow:
 
 @dataclass(frozen=True, slots=True)
 class Settings:
-    # Descriptive examples from the website, not certified device performance.
-    heat_pump: Source | None = field(
-        default_factory=lambda: Source("hp", "Heat pump (Airco)", model="Mitsubishi SCM40ZS-W")
-    )
-    boiler: Source | None = field(
-        default_factory=lambda: Source("gas", "Gas/CV heating", model="Intergas 28/24A")
-    )
+    # Installation defaults; device names come from HA where available.
+    heat_pump: Source | None = field(default_factory=lambda: Source("hp", "Airco"))
+    boiler: Source | None = field(default_factory=lambda: Source("gas", "Pelletkachel"))
     latitude: float = 52.3676
     longitude: float = 4.9041
     room_area_m2: float = 60.0

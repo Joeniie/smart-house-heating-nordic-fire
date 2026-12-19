@@ -1,0 +1,81 @@
+// Node's built-in test runner; the card module only needs a few DOM globals.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+class FakeElement {
+  attachShadow() { this.shadowRoot = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] }; return this.shadowRoot; }
+  addEventListener() {}
+  dispatchEvent() { return true; }
+}
+const registry = new Map();
+globalThis.HTMLElement = FakeElement;
+globalThis.customElements = { get: (name) => registry.get(name), define: (name, cls) => registry.set(name, cls) };
+globalThis.window = globalThis;
+globalThis.CustomEvent = class CustomEvent { constructor(type, init) { this.type = type; Object.assign(this, init); } };
+
+const card = await import("../../custom_components/smart_house_heating_nordic_fire/frontend/smart-house-heating-card.js");
+const TEXT = {
+  recovery: "recovery", pelletWait: "wait", fallback: "fallback", pelletBlocked: "blocked {status}",
+  guardCycle: "cycle", guardMargin: "margin", dwell: "dwell", controlled: "controlled", advice: "advice", paused: "paused",
+};
+const HOUR = 3600000;
+
+function slots(now, strategies) {
+  const start = Math.floor(now / HOUR) * HOUR;
+  return strategies.map((strategy, index) => ({
+    start: new Date(start + index * HOUR).toISOString(),
+    end: new Date(start + (index + 1) * HOUR).toISOString(),
+    strategy,
+  }));
+}
+
+test("registers the card and its editor", () => {
+  assert.ok(registry.get("smart-house-heating-card"));
+  assert.ok(registry.get("smart-house-heating-card-editor"));
+  assert.ok(window.customCards.some((item) => item.type === "smart-house-heating-card"));
+});
+
+test("escapes HTML", () => {
+  assert.equal(card.escapeHTML(`<a href="x">'&'</a>`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
+});
+
+test("accepts a fresh contiguous plan and rejects stale or broken plans", () => {
+  const now = Date.now();
+  const attributes = { status: "ready", generated_at: new Date(now).toISOString(), max_data_age_minutes: 60, slots: slots(now, ["hp", "gas"]) };
+  assert.equal(card.normalizePlan({ state: "2", attributes }, now).valid, true);
+  assert.equal(card.normalizePlan({ state: "2", attributes: { ...attributes, generated_at: new Date(now - 2 * HOUR).toISOString() } }, now).reason, "stale_plan");
+  const gap = slots(now, ["hp", "gas"]); gap[1] = slots(now + HOUR, ["x", "gas"])[1];
+  assert.equal(card.normalizePlan({ state: "2", attributes: { ...attributes, slots: gap } }, now).reason, "invalid_slots");
+  assert.equal(card.normalizePlan({ state: "unavailable", attributes }, now).reason, "missing_entity");
+});
+
+test("builds switch moments only at strategy changes", () => {
+  const plan = slots(Date.now(), ["hp", "hp", "gas", "hybrid"]);
+  const events = card.buildSwitches(plan);
+  assert.deepEqual(events.map((event) => [event.from, event.to]), [["hp", "gas"], ["gas", "hybrid"]]);
+});
+
+test("control is only ready with an unexpired autonomous readiness report", () => {
+  const now = Date.now();
+  const control = { mode: "autonomous", autonomous_confirmed: true, readiness: { ready: true, issues: [], checked_at: new Date(now).toISOString(), expires_at: new Date(now + 60000).toISOString() } };
+  assert.equal(card.controlReady({ control }, now), true);
+  assert.equal(card.controlReady({ control: { ...control, mode: "advice" } }, now), false);
+  assert.equal(card.controlReady({ control }, now + 120000), false);
+});
+
+test("explains why automatic control holds or waits", () => {
+  assert.equal(card.controlStatusLabel(TEXT, { status: "controlled", switch_guard: "switch_margin" }, true), "margin");
+  assert.equal(card.controlStatusLabel(TEXT, { status: "controlled", switch_guard: "pellet_min_cycle" }, true), "cycle");
+  assert.equal(card.controlStatusLabel(TEXT, { status: "pellet_shutdown_requested_wait_for_sensor_off" }, false), "wait");
+  assert.equal(card.controlStatusLabel(TEXT, { status: "controlled", pellet_interlock: "waiting_for_pellet_off_shutting_down" }, true), "wait");
+  assert.equal(card.controlStatusLabel(TEXT, { status: "controlled", pellet_interlock: "pellet_status_standby" }, true), "blocked STANDBY");
+  assert.equal(card.controlStatusLabel(TEXT, { status: "controlled", pellet_interlock: "pellet_status_off" }, true), "controlled");
+  assert.equal(card.controlStatusLabel(TEXT, { status: "advisory" }, false), "advice");
+  assert.equal(card.controlStatusLabel(TEXT, { status: "unsafe_entity" }, false), "paused");
+});
+
+test("validates card configuration", () => {
+  assert.deepEqual(card.validateCardConfig({ type: "x", entity: "sensor.plan", extra: 1 }), { show_control: false, type: "x", entity: "sensor.plan" });
+  assert.throws(() => card.validateCardConfig({ entity: "light.x" }));
+  assert.throws(() => card.validateCardConfig({ entity: "sensor.plan", control_entity: "light.x" }));
+});

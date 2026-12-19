@@ -4,7 +4,6 @@ import pytest
 
 from custom_components.smart_house_heating_nordic_fire.fuel_cost import (
     PelletFuel,
-    compare_heat_costs,
     heat_pump_cost_per_useful_kwh,
 )
 
@@ -28,24 +27,25 @@ def test_pellet_fuel_from_options_uses_configured_bag_price():
     assert pellet.efficiency == 0.90
 
 
+def test_pellet_fuel_from_options_uses_configured_stove_assumptions():
+    pellet = PelletFuel.from_options(
+        {
+            "pellet_bag_price_eur": 7.00,
+            "pellet_bag_weight_kg": 10,
+            "pellet_energy_kwh_per_kg": 5.0,
+            "boiler_efficiency": 0.80,
+        }
+    )
+    assert pellet.useful_heat_kwh_per_bag == pytest.approx(40.0)
+    assert pellet.cost_per_useful_kwh == pytest.approx(0.175)
+
+
 def test_pellet_fuel_from_options_uses_safe_defaults():
     assert PelletFuel.from_options({}) == PelletFuel()
 
 
 def test_heat_pump_cost_uses_electricity_price_divided_by_cop():
     assert heat_pump_cost_per_useful_kwh(0.30, 3.0) == pytest.approx(0.10)
-
-
-def test_cheapest_source_is_selected_on_useful_heat_cost():
-    pellet = PelletFuel()
-    assert compare_heat_costs(pellet, 0.20, 3.0) == "heat_pump"
-    assert compare_heat_costs(pellet, 0.40, 3.0) == "pellet"
-
-
-def test_equal_cost_prefers_pellets_to_avoid_unnecessary_switching():
-    pellet = PelletFuel()
-    matching_electricity_price = pellet.cost_per_useful_kwh * 3
-    assert compare_heat_costs(pellet, matching_electricity_price, 3) == "pellet"
 
 
 @pytest.mark.parametrize(

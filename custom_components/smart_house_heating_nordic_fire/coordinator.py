@@ -34,13 +34,20 @@ from .input_validation import (
     resolve_price_options,
 )
 from .models import Forecast, PricePoint, Settings
-from .nordic_fire import InterlockAction, evaluate_pellet_interlock
+from .nordic_fire import InterlockAction, classify_status, evaluate_pellet_interlock
 from .planner import build_plan
 from .providers import async_fetch_forecast, fetch_energyzero, fetch_weather
 from .readiness import control_readiness
 
 _LOGGER = logging.getLogger(__name__)
-DESIRED_TEMPERATURE_ENTITY = "input_number.gewenste_kamertemperatuur"
+# Bounds for a live per-bag price read from the status sensor's attribute.
+LIVE_BAG_PRICE_RANGE = (1.0, 100.0)
+
+
+def desired_temperature_entity(coordinator):
+    """The optional manual comfort-target helper; empty means disabled."""
+    options = getattr(coordinator, "options", None) or {}
+    return options.get("desired_temperature_entity_id") or None
 
 
 def finite(value):
@@ -207,6 +214,14 @@ class HeatingCoordinator(DataUpdateCoordinator):
         self._provider_failures = 0
         self._provider_error = None
         self._last_cheapest = None
+        # Switch guards: the last requested selection and pellet transitions.
+        self._guard_selection = None
+        self._pellet_changed_at = None
+        self.switch_guard = None
+        self.interlock_reason = None
+        self._pellet_wait_since = None
+        self._pellet_wait_notified = False
+        self._pellet_bag_price = None
         self.last_advice = None
         self.last_advice_inputs = None
         self.history = []
@@ -250,7 +265,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
         )
         watched = (
             self.mapped_entities
-            + [DESIRED_TEMPERATURE_ENTITY]
+            + [desired_temperature_entity(self)]
             + [
                 self.options.get(key)
                 for key in (
@@ -436,7 +451,8 @@ class HeatingCoordinator(DataUpdateCoordinator):
             # A future timestamp is invalid. An old last_reported timestamp
             # alone does not mean a stable numeric sensor reading is stale.
             origin = "estimated"
-        desired_state = self.hass.states.get(DESIRED_TEMPERATURE_ENTITY)
+        desired_entity = desired_temperature_entity(self)
+        desired_state = self.hass.states.get(desired_entity) if desired_entity else None
         desired_target = (
             finite(desired_state.state)
             if desired_state and desired_state.state not in ("unknown", "unavailable")
@@ -456,12 +472,17 @@ class HeatingCoordinator(DataUpdateCoordinator):
         if self.options.get("pellet_status_entity_id") and self.settings.boiler:
             pellet_fuel = PelletFuel.from_options(self.options)
             pellet_status = self.hass.states.get(self.options["pellet_status_entity_id"])
+            # Optional: a ``fuel_price_eur`` attribute on the status sensor is a
+            # live price per bag and overrides the configured bag price. Values
+            # outside the configurable range are ignored.
             live_fuel_price = (
                 finite(pellet_status.attributes.get("fuel_price_eur")) if pellet_status else None
             )
-            if live_fuel_price is not None and live_fuel_price > 0:
+            low, high = LIVE_BAG_PRICE_RANGE
+            if live_fuel_price is not None and low <= live_fuel_price <= high:
                 pellet_fuel = replace(pellet_fuel, price_per_bag_eur=live_fuel_price)
             pellet_cost = pellet_fuel.cost_per_useful_kwh
+            self._pellet_bag_price = pellet_fuel.price_per_bag_eur
         self.plan = build_plan(
             self.settings,
             self.forecast,
@@ -496,7 +517,9 @@ class HeatingCoordinator(DataUpdateCoordinator):
             return
         # A comfort setpoint change updates the recommendation only. In
         # particular, do not enter async_tick/_control from this event.
-        if event.data.get("entity_id") == DESIRED_TEMPERATURE_ENTITY:
+        if desired_temperature_entity(self) and event.data.get(
+            "entity_id"
+        ) == desired_temperature_entity(self):
             await self._rebuild(datetime.now(UTC))
             self._publish_plan()
             return
@@ -580,7 +603,8 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 active[source.kind] = True
             elif source.kind == "gas" and self.options.get("pellet_status_entity_id"):
                 pellet_status = self.hass.states.get(self.options["pellet_status_entity_id"])
-                if pellet_status and str(pellet_status.state).upper() in {"RUNNING", "HEATING"}:
+                # Nordic Fire reports WORK while burning; see nordic_fire.py.
+                if pellet_status and classify_status(pellet_status.state).is_running:
                     active[source.kind] = True
         if not active:
             return
@@ -608,11 +632,23 @@ class HeatingCoordinator(DataUpdateCoordinator):
             amount = hourly * fraction
             record["sources"][source] = round(float(record["sources"].get(source, 0)) + amount, 5)
             record["total_eur"] = round(float(record.get("total_eur", 0)) + amount, 5)
+            bag_price = getattr(self, "_pellet_bag_price", None)
+            if source == "gas" and self.options.get("pellet_status_entity_id") and bag_price:
+                # Estimated bags burned: cost of the delivered heat / bag price.
+                record["pellet_bags"] = round(
+                    float(record.get("pellet_bags", 0)) + amount / bag_price, 4
+                )
         self.cost_history = sorted(self.cost_history, key=lambda item: item.get("date", ""))[-30:]
         try:
             await self.cost_store.async_save(self.cost_history)
         except OSError:
             _LOGGER.warning("Could not save estimated daily heating costs")
+
+    def today_costs(self, now=None):
+        """Return today's estimated cost record (local time), if any."""
+        now = now or datetime.now(UTC)
+        day = now.astimezone(ZoneInfo(self.settings.timezone)).date().isoformat()
+        return next((item for item in self.cost_history if item.get("date") == day), None)
 
     @callback
     def _publish_plan(self):
@@ -711,10 +747,13 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 self._last_cheapest = min(
                     candidates, key=lambda pair: (pair[0], pair[1].kind != "gas")
                 )[1].climate_entity_id
-        # A configured pellet status sensor is authoritative for the pellet source.
-        # Never start an alternate source until the sensor explicitly reports OFF.
         pellet_entity = self.settings.boiler.climate_entity_id if self.settings.boiler else None
         pellet_status_entity = self.options.get("pellet_status_entity_id")
+        if not fallback:
+            selected = self._apply_switch_guards(slot, selected, pellet_entity, now)
+        # A configured pellet status sensor is authoritative for the pellet source.
+        # Never start an alternate source until the sensor explicitly reports OFF.
+        self.interlock_reason = None
         if pellet_entity and pellet_status_entity:
             status_state = self.hass.states.get(pellet_status_entity)
             pellet_status = status_state.state if status_state else None
@@ -725,6 +764,8 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 pellet_selected=pellet_entity in selected,
                 pellet_climate_is_heating=pellet_is_heating,
             )
+            self.interlock_reason = decision.reason
+            self._track_pellet_wait(decision, now)
             if decision.action is InterlockAction.STOP_PELLET_AND_WAIT:
                 await self.controller.async_stop_sources([pellet_entity], decision.reason, now=now)
                 return
@@ -774,6 +815,74 @@ class HeatingCoordinator(DataUpdateCoordinator):
         if fallback and self.controller.armed:
             self.controller.reason = "temperature_fallback"
 
+    def _apply_switch_guards(self, slot, selected, pellet_entity, now):
+        """Avoid needless source changes, above all for the pellet stove.
+
+        A change is held when the newly preferred source is less than
+        ``switch_margin_percent`` cheaper than the current selection, and a
+        pellet stove keeps its on/off state for ``pellet_min_cycle_seconds``
+        after this integration last changed it. Holds only keep an earlier,
+        non-empty selection of mapped sources; safety stops are unaffected.
+        """
+        self.switch_guard = None
+        previous = self._guard_selection
+        if previous is not None and (not previous or set(previous) - set(self.mapped_entities)):
+            previous = None
+        changing = bool(slot and selected and previous and set(selected) != set(previous))
+        if changing:
+            hp_cost, gas_cost = slot.hp_hourly_cost, slot.gas_hourly_cost
+            margin = float(self.options.get("switch_margin_percent", 0)) / 100
+            if margin > 0 and hp_cost is not None and gas_cost is not None:
+                cheaper, dearer = sorted((float(hp_cost), float(gas_cost)))
+                if dearer > 0 and (dearer - cheaper) / dearer < margin:
+                    selected, self.switch_guard = list(previous), "switch_margin"
+        pellet_guarded = bool(pellet_entity and self.options.get("pellet_status_entity_id"))
+        cycle = float(self.options.get("pellet_min_cycle_seconds", 0))
+        if (
+            changing
+            and pellet_guarded
+            and (pellet_entity in selected) != (pellet_entity in previous)
+            and self._pellet_changed_at is not None
+            and (now - self._pellet_changed_at).total_seconds() < cycle
+        ):
+            selected, self.switch_guard = list(previous), "pellet_min_cycle"
+        if previous is None:
+            # The stove's earlier run time is unknown; do not hold on a guess.
+            self._pellet_changed_at = None
+        elif pellet_guarded and (pellet_entity in selected) != (pellet_entity in previous):
+            self._pellet_changed_at = now
+        self._guard_selection = list(selected)
+        return selected
+
+    def _track_pellet_wait(self, decision, now):
+        """Notify once when the stove stays out of OFF long after a stop."""
+        waiting = decision.action in (
+            InterlockAction.STOP_PELLET_AND_WAIT,
+            InterlockAction.WAIT_FOR_PELLET_OFF,
+        )
+        if not waiting:
+            self._pellet_wait_since = None
+            if self._pellet_wait_notified:
+                persistent_notification.async_dismiss(
+                    self.hass, f"{DOMAIN}_{self.entry.entry_id}_pellet_wait"
+                )
+            self._pellet_wait_notified = False
+            return
+        if self._pellet_wait_since is None:
+            self._pellet_wait_since = now
+        limit = timedelta(minutes=float(self.options.get("pellet_off_wait_alert_minutes", 45)))
+        if not self._pellet_wait_notified and now - self._pellet_wait_since >= limit:
+            self._pellet_wait_notified = True
+            minutes = int((now - self._pellet_wait_since).total_seconds() // 60)
+            persistent_notification.async_create(
+                self.hass,
+                f"The pellet stove of {self.options['name']} has not reported OFF for "
+                f"{minutes} minutes after a stop request ({decision.reason}). The other "
+                "heat source stays blocked until the status sensor reports OFF. Check the stove.",
+                title="Smart House Heating – Nordic Fire — pellet stove not off",
+                notification_id=f"{DOMAIN}_{self.entry.entry_id}_pellet_wait",
+            )
+
     async def async_arm(self, context=None):
         if self._closing:
             return
@@ -799,6 +908,9 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 return
         self.adapter.context = context
         was_armed = self.controller.armed
+        if not was_armed:
+            # Start the switch guards from the live state, not an old choice.
+            self._guard_selection = None
         await self.controller.async_arm()
         if self._closing:
             await self.controller.async_disarm("unloaded")
@@ -807,8 +919,8 @@ class HeatingCoordinator(DataUpdateCoordinator):
         if self.controller.armed and not was_armed:
             persistent_notification.async_create(
                 self.hass,
-                f"Autonomous heating is enabled for {self.options['name']}. Smart house heating may start/stop mapped sources and change their targets to follow the plan. Manual changes pause control. Central Gas/CV heating can affect other rooms.",
-                title="Smart house heating — autonomous control",
+                f"Autonomous heating is enabled for {self.options['name']}. Smart House Heating – Nordic Fire may start/stop mapped sources and change their targets to follow the plan. Manual changes pause control. The pellet stove is only started or released after its status sensor allows it.",
+                title="Smart House Heating – Nordic Fire — autonomous control",
                 notification_id=f"{DOMAIN}_{self.entry.entry_id}_autonomous",
             )
 
@@ -863,7 +975,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
                     other.get("boiler_entity_id"),
                 }:
                     return results + [
-                        "A test entity belongs to another Smart house heating zone. Use distinct mappings; no commands sent."
+                        "A test entity belongs to another Smart House Heating – Nordic Fire zone. Use distinct mappings; no commands sent."
                     ]
         self._test_task = asyncio.current_task()
         self._test_entities = set(entities)

@@ -1,4 +1,4 @@
-"""Smart house heating custom integration."""
+"""Smart House Heating – Nordic Fire custom integration."""
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -25,7 +25,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             data = {**other.data, **other.options}
             if mapped & {data.get("heat_pump_entity_id"), data.get("boiler_entity_id")}:
                 raise ValueError(
-                    "A climate entity is already mapped to another Smart house heating zone"
+                    "A climate entity is already mapped to another Smart House Heating – Nordic Fire zone"
                 )
     except (ValueError, TypeError, KeyError) as err:
         raise ConfigEntryError(str(err)) from err

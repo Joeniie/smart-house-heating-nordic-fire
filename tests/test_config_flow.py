@@ -151,16 +151,20 @@ def test_price_form_preserves_small_explicit_conversion_factors():
     assert values["gas_price_factor"] == 0.01
 
 
-def test_source_form_has_editable_website_example_profiles():
+def test_source_form_has_editable_installation_profiles():
     values = schema("sources", {})({})
-    assert values["heat_pump_name"] == "Heat pump (Airco)"
-    assert values["heat_pump_model"] == "Mitsubishi SCM40ZS-W"
+    assert values["heat_pump_name"] == "Airco"
+    assert "heat_pump_model" not in values  # Optional, no fabricated example model.
     assert values["heat_pump_capacity_kw"] == 4.5
     assert values["cop_correction"] == 100
-    assert values["boiler_name"] == "Gas/CV heating"
-    assert values["boiler_model"] == "Intergas 28/24A"
+    assert values["boiler_name"] == "Pelletkachel"
+    assert "boiler_model" not in values
     assert values["boiler_efficiency"] == 0.90
     assert values["gas_energy_kwh_m3"] == 9.77
+    assert values["pellet_bag_weight_kg"] == 15.0
+    assert values["pellet_energy_kwh_per_kg"] == 4.8
+    assert values["switch_margin_percent"] == 10.0
+    assert values["pellet_min_cycle_seconds"] == 3600
 
 
 def test_price_source_select_rejects_unsupported_provider():
@@ -237,9 +241,9 @@ async def test_complete_initial_flow_energyzero_is_advisory_and_uses_ha_location
     assert data["latitude"] == 52.37
     assert data["timezone"] == "Europe/Amsterdam"
     assert data["heat_pump_capacity_kw"] == 4.5
-    assert data["heat_pump_model"] == "Mitsubishi SCM40ZS-W"
+    assert data["heat_pump_model"] == ""
     assert data["boiler_efficiency"] == 0.90
-    assert data["boiler_model"] == "Intergas 28/24A"
+    assert data["boiler_model"] == ""
     assert "heat_pump_entity_id" not in data
     assert "indoor_temperature_entity_id" not in data
     assert "automatic_control" not in data

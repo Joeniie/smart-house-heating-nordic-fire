@@ -155,8 +155,8 @@ def test_advanced_metrics_reflect_current_inputs_and_example_profiles():
     assert values["inside_temperature"]["origin"] == "live"
     assert values["outside_temperature"]["origin"] == "estimated"
     assert values["target_temperature"]["value"] == 20
-    assert values["heat_pump_model"]["value"] == "Mitsubishi SCM40ZS-W"
-    assert values["boiler_model"]["value"] == "Intergas 28/24A"
+    assert values["heat_pump_model"]["value"] == ""
+    assert values["boiler_model"]["value"] == ""
     assert values["boiler_efficiency"]["value"] == 90
     assert values["boiler_efficiency"]["unit"] == "%"
     assert values["heat_loss_w_m2"]["unit"] == "W/m²"
@@ -295,7 +295,7 @@ def test_stale_cached_plan_clears_current_values_and_retains_inspectable_profile
     assert metrics(data)["electricity_price"]["value"] is None
     assert metrics(data)["inside_temperature"]["origin"] == "unavailable"
     assert metrics(data)["cop"]["value"] is None
-    assert data["source_profiles"]["hp"]["model"] == "Mitsubishi SCM40ZS-W"
+    assert data["source_profiles"]["hp"]["model"] == ""
 
 
 def test_no_plan_or_gap_status_remains_explicit_without_manual_price_substitution():

@@ -1,0 +1,9 @@
+# Run `pip install pre-commit && pre-commit install` once; ruff then lints and
+# formats every commit, so formatting fixes no longer need separate commits.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format

@@ -1,6 +1,6 @@
 {
   "domain": "smart_house_heating_nordic_fire",
-  "name": "Smart house heating",
+  "name": "Smart House Heating – Nordic Fire",
   "after_dependencies": [
     "weather"
   ],
@@ -23,5 +23,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Joeniie/smart-house-heating-nordic-fire/issues",
   "requirements": [],
-  "version": "0.4.0"
+  "version": "0.5.0-beta.1"
 }

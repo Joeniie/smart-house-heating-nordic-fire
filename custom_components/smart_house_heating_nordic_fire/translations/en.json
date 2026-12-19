@@ -33,12 +33,14 @@
         "data": {
           "target_temperature": "Continuous comfort target (°C)",
           "setback_temperature": "Setback temperature outside comfort periods (°C)",
-          "indoor_temperature_entity_id": "Room temperature sensor or thermostat"
+          "indoor_temperature_entity_id": "Room temperature sensor or thermostat",
+          "desired_temperature_entity_id": "Desired room temperature helper (optional)"
         },
         "data_description": {
           "target_temperature": "Comfort target when there are no schedule periods. Choose a value your thermostat supports.",
           "setback_temperature": "For the selected source outside comfort periods. Non-selected sources are switched Off. Keep this between the lower limit and comfort target.",
-          "indoor_temperature_entity_id": "Use an existing measurement in °C for this room. Required for autonomous heating."
+          "indoor_temperature_entity_id": "Use an existing measurement in °C for this room. Required for autonomous heating.",
+          "desired_temperature_entity_id": "An input_number (or number/sensor) with your manual comfort target in °C. While it has a value, it is used for every planned hour instead of the weekly schedule. Leave empty to use only the schedule."
         }
       },
       "sources": {
@@ -58,7 +60,7 @@
           "boiler_enabled": "Include the Nordic Fire pellet stove in cost comparison and planning.",
           "boiler_entity_id": "Select climate.pelletkachel. Leave empty for advice only; autonomous control requires the thermostat.",
           "pellet_status_entity_id": "Select sensor.pelletkachel_status. Only OFF releases the air conditioner after shutdown. STAND-BY and FINAL CLEANING are not sufficient.",
-          "pellet_bag_price_eur": "Enter your current price per bag. Only this price is configurable; the calculation uses fixed assumptions of 15 kg per bag, 4.8 kWh/kg and 90% efficiency."
+          "pellet_bag_price_eur": "Enter your current price per bag. Bag weight, energy content and stove efficiency are under Configure → Advanced → Device profile. A fuel_price_eur attribute on the status sensor (price per bag, 1–100 EUR) overrides this value."
         }
       },
       "schedule": {
@@ -125,7 +127,7 @@
       },
       "control": {
         "title": "Heating mode",
-        "description": "**Choose who controls the heating.**\n\n**Advice only:** view prices and the plan.\n\n**Autonomous:** may start/stop mapped heaters and change target temperatures to follow the plan. Central Gas/CV heating can affect other rooms. Manual changes pause control.\n\nSaving does not start control. Enable it afterwards on the dashboard. It stays off after restart.",
+        "description": "**Choose who controls the heating.**\n\n**Advice only:** view prices and the plan.\n\n**Autonomous:** may start/stop mapped heaters and change target temperatures to follow the plan. The pellet stove is only started or released after its status sensor allows it. Manual changes pause control.\n\nSaving does not start control. Enable it afterwards on the dashboard. It stays off after restart.",
         "data": {
           "control_mode": "Heating mode",
           "autonomous_confirmed": "I allow automatic on/off and target-temperature changes",
@@ -183,7 +185,10 @@
           "indoor_max_age_seconds": "Maximum indoor reading age (seconds)",
           "min_dwell_seconds": "Minimum source selection dwell (seconds)",
           "max_data_age_minutes": "Maximum electricity/weather data age (minutes)",
-          "max_gas_carry_hours": "Maximum age for carrying gas tariffs forward (hours)"
+          "max_gas_carry_hours": "Maximum age for carrying gas tariffs forward (hours)",
+          "switch_margin_percent": "Switch margin (%)",
+          "pellet_min_cycle_seconds": "Pellet stove minimum cycle time (seconds)",
+          "pellet_off_wait_alert_minutes": "Pellet stove OFF alert (minutes)"
         },
         "data_description": {
           "min_temperature": "Bounds configured targets. If the measured room temperature drops below this limit, optimization pauses and restores earlier targets where possible, preserving manual changes. It is not independent frost protection.",
@@ -191,7 +196,10 @@
           "indoor_max_age_seconds": "Default: 1800 seconds (30 minutes). Choose what happens on timeout under Heating mode.",
           "min_dwell_seconds": "Minimum time before selecting a different active source. New schedule temperatures and safety stops still apply immediately.",
           "max_data_age_minutes": "Electricity reports, fetched price data and weather must stay fresh. Gas tariff age has its own separate bound.",
-          "max_gas_carry_hours": "The latest published gas tariff may be reused within this age limit. Future values are marked as estimates, not confirmed next-day gas prices. Use 0 to disable reuse."
+          "max_gas_carry_hours": "The latest published gas tariff may be reused within this age limit. Future values are marked as estimates, not confirmed next-day gas prices. Use 0 to disable reuse.",
+          "switch_margin_percent": "Keep the current source unless the other is at least this much cheaper per hour. Prevents switching back and forth on small price differences. 0 disables it.",
+          "pellet_min_cycle_seconds": "After autonomous control starts or stops the pellet stove, its state is kept at least this long. Default 3600 (1 hour). Safety stops still apply immediately.",
+          "pellet_off_wait_alert_minutes": "Show a notification when the stove has not reported OFF this long after a stop request. The other heat source stays blocked meanwhile."
         },
         "description": "These limits remain active during autonomous heating. Device ranges and temperature steps are read directly from the thermostats."
       },
@@ -232,20 +240,24 @@
         "description": "Adjust these example performance values for your device using its documentation."
       },
       "gas_profile": {
-        "title": "Gas/CV heating · device profile",
+        "title": "Pellet stove · device profile",
         "data": {
-          "boiler_name": "Gas/CV heating name",
-          "boiler_model": "Gas/CV heating make and model",
-          "boiler_efficiency": "Gas/CV heating efficiency (fraction)",
-          "gas_energy_kwh_m3": "Gas energy content (kWh/m³)"
+          "boiler_name": "Pellet stove name",
+          "boiler_model": "Pellet stove make and model",
+          "boiler_efficiency": "Stove efficiency (fraction)",
+          "gas_energy_kwh_m3": "Gas energy content (kWh/m³)",
+          "pellet_bag_weight_kg": "Pellet bag weight (kg)",
+          "pellet_energy_kwh_per_kg": "Pellet energy content (kWh/kg)"
         },
         "data_description": {
-          "boiler_name": "A recognizable name, such as Gas/CV heating.",
-          "boiler_model": "Website example: Intergas 28/24A. Check your device label or manual; this example does not verify your device or its specifications.",
-          "boiler_efficiency": "Fraction: 0.90 = 90%. This is the website example; check device or installer documentation using the same energy basis as gas content.",
-          "gas_energy_kwh_m3": "Website example: 9.77 kWh per m³ of gas. Check energy content and units in your fuel or contract documentation."
+          "boiler_name": "A recognisable name, for example Pelletkachel.",
+          "boiler_model": "Optional, for example Nordic Fire Tjallmo.",
+          "boiler_efficiency": "Fraction: 0.90 = 90%. Check the stove's documentation.",
+          "gas_energy_kwh_m3": "Website example: 9.77 kWh per m³ of gas. Check energy content and units in your fuel or contract documentation.",
+          "pellet_bag_weight_kg": "Usually 15 kg.",
+          "pellet_energy_kwh_per_kg": "Usually about 4.8 kWh/kg for ENplus A1 pellets."
         },
-        "description": "Adjust these example values using your device and gas-supplier documentation."
+        "description": "Adjust these values to match your stove and pellets. Gas-only fields are hidden while a pellet status sensor is configured."
       },
       "price_format": {
         "title": "Price format",
@@ -333,28 +345,34 @@
         "data": {
           "target_temperature": "Continuous comfort target (°C)",
           "setback_temperature": "Setback temperature outside comfort periods (°C)",
-          "indoor_temperature_entity_id": "Room temperature sensor or thermostat"
+          "indoor_temperature_entity_id": "Room temperature sensor or thermostat",
+          "desired_temperature_entity_id": "Desired room temperature helper (optional)"
         },
         "data_description": {
           "target_temperature": "Comfort target when there are no schedule periods. Choose a value your thermostat supports.",
           "setback_temperature": "For the selected source outside comfort periods. Non-selected sources are switched Off. Keep this between the lower limit and comfort target.",
-          "indoor_temperature_entity_id": "Use an existing measurement in °C for this room. Required for autonomous heating."
+          "indoor_temperature_entity_id": "Use an existing measurement in °C for this room. Required for autonomous heating.",
+          "desired_temperature_entity_id": "An input_number (or number/sensor) with your manual comfort target in °C. While it has a value, it is used for every planned hour instead of the weekly schedule. Leave empty to use only the schedule."
         }
       },
       "sources": {
         "title": "Heating sources",
-        "description": "Choose this room’s heating sources and their existing thermostats. Names and models come from HA where available. Review the example performance values under Advanced → Device profiles.",
+        "description": "Choose the heating sources for this room. Map the existing LG air-conditioner thermostat and Nordic Fire pellet-stove thermostat. The pellet status sensor determines when the stove is fully off. The pellet bag price is configurable.",
         "data": {
           "heat_pump_enabled": "Include Heat pump (Airco)",
           "heat_pump_entity_id": "Heat pump (Airco) thermostat (optional for advice)",
-          "boiler_enabled": "Include Gas/CV heating",
-          "boiler_entity_id": "Gas/CV heating thermostat (optional for advice)"
+          "boiler_enabled": "Nordic Fire pellet stove",
+          "boiler_entity_id": "Pellet-stove thermostat",
+          "pellet_status_entity_id": "Pellet-stove status sensor",
+          "pellet_bag_price_eur": "Pellet bag price (€)"
         },
         "data_description": {
           "heat_pump_enabled": "Include Heat pump (Airco) in the price comparison and plan.",
           "heat_pump_entity_id": "Choose the existing Airco/heat-pump climate entity. Off is allowed; autonomous control can start it.",
-          "boiler_enabled": "Include Gas/CV heating in the price comparison and plan.",
-          "boiler_entity_id": "Select the existing Gas/CV heating thermostat. Leave blank for advice only. Map each device to one source and one zone."
+          "boiler_enabled": "Include the Nordic Fire pellet stove in cost comparison and planning.",
+          "boiler_entity_id": "Select climate.pelletkachel. Leave empty for advice only; autonomous control requires the thermostat.",
+          "pellet_status_entity_id": "Select sensor.pelletkachel_status. Only OFF releases the air conditioner after shutdown. STAND-BY and FINAL CLEANING are not sufficient.",
+          "pellet_bag_price_eur": "Enter your current price per bag. Bag weight, energy content and stove efficiency are under Configure → Advanced → Device profile. A fuel_price_eur attribute on the status sensor (price per bag, 1–100 EUR) overrides this value."
         }
       },
       "schedule": {
@@ -421,7 +439,7 @@
       },
       "control": {
         "title": "Heating mode",
-        "description": "**Choose who controls the heating.**\n\n**Advice only:** view prices and the plan.\n\n**Autonomous:** may start/stop mapped heaters and change target temperatures to follow the plan. Central Gas/CV heating can affect other rooms. Manual changes pause control.\n\nSaving does not start control. Enable it afterwards on the dashboard. It stays off after restart.",
+        "description": "**Choose who controls the heating.**\n\n**Advice only:** view prices and the plan.\n\n**Autonomous:** may start/stop mapped heaters and change target temperatures to follow the plan. The pellet stove is only started or released after its status sensor allows it. Manual changes pause control.\n\nSaving does not start control. Enable it afterwards on the dashboard. It stays off after restart.",
         "data": {
           "control_mode": "Heating mode",
           "autonomous_confirmed": "I allow automatic on/off and target-temperature changes",
@@ -479,7 +497,10 @@
           "indoor_max_age_seconds": "Maximum indoor reading age (seconds)",
           "min_dwell_seconds": "Minimum source selection dwell (seconds)",
           "max_data_age_minutes": "Maximum electricity/weather data age (minutes)",
-          "max_gas_carry_hours": "Maximum age for carrying gas tariffs forward (hours)"
+          "max_gas_carry_hours": "Maximum age for carrying gas tariffs forward (hours)",
+          "switch_margin_percent": "Switch margin (%)",
+          "pellet_min_cycle_seconds": "Pellet stove minimum cycle time (seconds)",
+          "pellet_off_wait_alert_minutes": "Pellet stove OFF alert (minutes)"
         },
         "data_description": {
           "min_temperature": "Bounds configured targets. If the measured room temperature drops below this limit, optimization pauses and restores earlier targets where possible, preserving manual changes. It is not independent frost protection.",
@@ -487,7 +508,10 @@
           "indoor_max_age_seconds": "Default: 1800 seconds (30 minutes). Choose what happens on timeout under Heating mode.",
           "min_dwell_seconds": "Minimum time before selecting a different active source. New schedule temperatures and safety stops still apply immediately.",
           "max_data_age_minutes": "Electricity reports, fetched price data and weather must stay fresh. Gas tariff age has its own separate bound.",
-          "max_gas_carry_hours": "The latest published gas tariff may be reused within this age limit. Future values are marked as estimates, not confirmed next-day gas prices. Use 0 to disable reuse."
+          "max_gas_carry_hours": "The latest published gas tariff may be reused within this age limit. Future values are marked as estimates, not confirmed next-day gas prices. Use 0 to disable reuse.",
+          "switch_margin_percent": "Keep the current source unless the other is at least this much cheaper per hour. Prevents switching back and forth on small price differences. 0 disables it.",
+          "pellet_min_cycle_seconds": "After autonomous control starts or stops the pellet stove, its state is kept at least this long. Default 3600 (1 hour). Safety stops still apply immediately.",
+          "pellet_off_wait_alert_minutes": "Show a notification when the stove has not reported OFF this long after a stop request. The other heat source stays blocked meanwhile."
         },
         "description": "These limits remain active during autonomous heating. Device ranges and temperature steps are read directly from the thermostats."
       },
@@ -528,20 +552,24 @@
         "description": "Adjust these example performance values for your device using its documentation."
       },
       "gas_profile": {
-        "title": "Gas/CV heating · device profile",
+        "title": "Pellet stove · device profile",
         "data": {
-          "boiler_name": "Gas/CV heating name",
-          "boiler_model": "Gas/CV heating make and model",
-          "boiler_efficiency": "Gas/CV heating efficiency (fraction)",
-          "gas_energy_kwh_m3": "Gas energy content (kWh/m³)"
+          "boiler_name": "Pellet stove name",
+          "boiler_model": "Pellet stove make and model",
+          "boiler_efficiency": "Stove efficiency (fraction)",
+          "gas_energy_kwh_m3": "Gas energy content (kWh/m³)",
+          "pellet_bag_weight_kg": "Pellet bag weight (kg)",
+          "pellet_energy_kwh_per_kg": "Pellet energy content (kWh/kg)"
         },
         "data_description": {
-          "boiler_name": "A recognizable name, such as Gas/CV heating.",
-          "boiler_model": "Website example: Intergas 28/24A. Check your device label or manual; this example does not verify your device or its specifications.",
-          "boiler_efficiency": "Fraction: 0.90 = 90%. This is the website example; check device or installer documentation using the same energy basis as gas content.",
-          "gas_energy_kwh_m3": "Website example: 9.77 kWh per m³ of gas. Check energy content and units in your fuel or contract documentation."
+          "boiler_name": "A recognisable name, for example Pelletkachel.",
+          "boiler_model": "Optional, for example Nordic Fire Tjallmo.",
+          "boiler_efficiency": "Fraction: 0.90 = 90%. Check the stove's documentation.",
+          "gas_energy_kwh_m3": "Website example: 9.77 kWh per m³ of gas. Check energy content and units in your fuel or contract documentation.",
+          "pellet_bag_weight_kg": "Usually 15 kg.",
+          "pellet_energy_kwh_per_kg": "Usually about 4.8 kWh/kg for ENplus A1 pellets."
         },
-        "description": "Adjust these example values using your device and gas-supplier documentation."
+        "description": "Adjust these values to match your stove and pellets. Gas-only fields are hidden while a pellet status sensor is configured."
       },
       "price_format": {
         "title": "Price format",
@@ -561,7 +589,7 @@
           "user": "Zone and price provider",
           "price_format": "Automatic or custom price format",
           "heat_pump_profile": "Device profile: Heat pump (Airco)",
-          "gas_profile": "Device profile: Gas/CV heating",
+          "gas_profile": "Device profile: pellet stove",
           "room_estimate": "Weather and room estimates",
           "safety": "Control limits",
           "tariff_details": "Tariff corrections",

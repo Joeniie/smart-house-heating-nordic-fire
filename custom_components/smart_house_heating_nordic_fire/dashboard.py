@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN
+from .fuel_cost import PelletFuel
 from .input_validation import mapping_report
 from .planner import PlanSlot
 
@@ -292,14 +293,22 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
     ):
         metric(key, metric_value, unit, "profile", profile_section)
     if pellet_mode:
+        fuel = PelletFuel.from_options(options)
         metric(
             "pellet_bag_price_eur",
-            options.get("pellet_bag_price_eur", 6.5),
-            "EUR/15 kg",
+            fuel.price_per_bag_eur,
+            f"EUR/{fuel.bag_weight_kg:g} kg",
             "profile",
             profile_section,
         )
-        metric("pellet_energy_kwh_kg", 4.8, "kWh/kg", "profile", profile_section)
+        metric("pellet_energy_kwh_kg", fuel.energy_kwh_per_kg, "kWh/kg", "profile", profile_section)
+        metric(
+            "pellet_cost_per_kwh",
+            fuel.cost_per_useful_kwh,
+            "EUR/kWh",
+            "calculated",
+            profile_section,
+        )
     else:
         metric(
             "gas_energy_kwh_m3",
@@ -402,6 +411,12 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
                     "boiler_entity_id",
                     "pellet_status_entity_id",
                     "pellet_bag_price_eur",
+                    "pellet_bag_weight_kg",
+                    "pellet_energy_kwh_per_kg",
+                    "desired_temperature_entity_id",
+                    "switch_margin_percent",
+                    "pellet_min_cycle_seconds",
+                    "pellet_off_wait_alert_minutes",
                     "boiler_efficiency",
                     "electricity_price_entity_id",
                     "gas_price_entity_id",
@@ -452,6 +467,9 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
                 "autonomous_confirmed": options.get("autonomous_confirmed", False),
                 "armed": controller.armed,
                 "status": controller.reason,
+                "switch_guard": getattr(coordinator, "switch_guard", None),
+                "pellet_interlock": getattr(coordinator, "interlock_reason", None),
+                "pellet_waiting_since": getattr(coordinator, "_pellet_wait_since", None),
                 "recovery_pending": not controller.armed and controller.recovery_pending,
                 "last_failure": getattr(controller, "last_failure", None),
                 "last_error": getattr(controller, "last_error", None),

@@ -1,4 +1,4 @@
-/** Smart house heating: a local, dependency-free Home Assistant dashboard card. */
+/** Smart House Heating – Nordic Fire: a local, dependency-free Home Assistant dashboard card. */
 
 const STRATEGIES = new Set(["hp", "gas", "hybrid"]);
 const HOUR = 3600000;
@@ -21,6 +21,10 @@ const TEXT = {
     continue: "Continue with", noSwitchReason: "This remains the recommended source within the available plan.",
     advice: "Advice only · automatic control off", controlled: "Autonomous heating enabled",
     dwell: "Automatic control · holding the current source for minimum dwell",
+    guardMargin: "Automatic control · keeping the current source; the other is not cheaper by the switch margin",
+    guardCycle: "Automatic control · pellet stove keeps its state for its minimum cycle time",
+    pelletWait: "Automatic control · waiting for the pellet stove to report OFF before switching",
+    pelletBlocked: "Automatic control · pellet stove start blocked by its status ({status})",
     recovery: "Control paused · setpoint recovery pending", paused: "Automatic control paused",
     planned: "Source changes below are forecast recommendations, not queued device commands.",
     ahead: "hours ahead", limited: "of 24 hours available", awaiting: "The plan grows when tomorrow's prices are published.",
@@ -29,7 +33,7 @@ const TEXT = {
     published: "Published electricity prices and outdoor forecast. Carried gas tariffs are marked estimated.",
     estimatedGas: "Gas tariff carried forward · estimated", selected: "Selected hour", electricity: "Electricity",
     gas: "Gas", outdoor: "Outdoors", target: "Target", choose: "Select an hour for its prices and target.",
-    hp: "Heat pump (Airco)", cv: "Gas/CV heating", hybrid: "Hybrid",
+    hp: "Heat pump (Airco)", cv: "Pellet stove", hybrid: "Hybrid",
     invalid: "No current plan available", missingEntity: "Choose the integration's Forward plan sensor in the card settings.",
     stale: "The plan is outdated. Waiting for fresh prices, weather and room data.",
     missing: "Waiting for complete current-hour prices and weather. Unknown electricity hours are never filled in.",
@@ -42,14 +46,14 @@ const TEXT = {
     controlMismatch: "The selected switch does not belong to this plan. Select the integration's own automatic-control switch.",
     disabled: "Disabled", enabled: "Enabled", modelHelp: "Example profile. Check your device documentation and installer's figures.",
     planSensor: "Forward plan sensor", title: "Title (optional)", showControl: "Show the automatic-control switch",
-    controlEntity: "Automatic-control switch", editorHelp: "All heating configuration stays under Settings → Devices & services → Smart house heating → Configure.",
-    selectSensor: "Select a Forward plan sensor", selectControl: "Use the linked integration switch", editorMissing: "No Smart house heating plan sensor is available yet.",
+    controlEntity: "Automatic-control switch", editorHelp: "All heating configuration stays under Settings → Devices & services → Smart House Heating – Nordic Fire → Configure.",
+    selectSensor: "Select a Forward plan sensor", selectControl: "Use the linked integration switch", editorMissing: "No Smart House Heating – Nordic Fire plan sensor is available yet.",
     gasReason: "At {price} per kWh electricity, {name} has the lower estimated heating cost.",
     risingReason: "Electricity rises to {price} per kWh; {name} becomes the lower-cost recommendation.",
     hpReason: "At {price} per kWh electricity and {temperature} outdoors, {name} has the lower estimated heating cost.",
-    hybridReason: "Estimated heat demand is {demand} kW, above the heat pump's {capacity} kW capacity; Gas/CV heating provides support.",
+    hybridReason: "Estimated heat demand is {demand} kW, above the heat pump's {capacity} kW capacity; the pellet stove provides support.",
     hybridUnknown: "Estimated demand exceeds heat-pump capacity; the plan recommends using both heating sources.",
-    tieReason: "Estimated heating costs are equal; the plan selects Gas/CV heating.",
+    tieReason: "Estimated heating costs are equal; the plan keeps the pellet stove to avoid an unnecessary switch.",
     metricHelp: "The performance values are estimates. Check equipment documentation, installer figures and your energy contract.",
   },
   nl: {
@@ -68,6 +72,10 @@ const TEXT = {
     continue: "Blijf op", noSwitchReason: "Binnen de beschikbare planning blijft dit de aanbevolen warmtebron.",
     advice: "Alleen advies · automatische regeling uit", controlled: "Autonome verwarming ingeschakeld",
     dwell: "Automatische regeling · huidige bron blijft aan voor de minimale schakeltijd",
+    guardMargin: "Automatische regeling · huidige bron blijft; de andere is niet genoeg goedkoper (wisselmarge)",
+    guardCycle: "Automatische regeling · pelletkachel houdt haar stand vast voor de minimale cyclustijd",
+    pelletWait: "Automatische regeling · wacht tot de pelletkachel OFF meldt voordat er wordt gewisseld",
+    pelletBlocked: "Automatische regeling · starten van de pelletkachel geblokkeerd door status ({status})",
     recovery: "Regeling gepauzeerd · herstel van temperaturen in behandeling", paused: "Automatische regeling gepauzeerd",
     planned: "De schakelmomenten hieronder zijn voorspelde adviezen, geen ingeplande apparaatopdrachten.",
     ahead: "uur vooruit", limited: "van 24 uur beschikbaar", awaiting: "De planning groeit zodra de prijzen van morgen zijn gepubliceerd.",
@@ -76,7 +84,7 @@ const TEXT = {
     published: "Gepubliceerde stroomprijzen en weersverwachting. Doorgetrokken gastarieven zijn gemarkeerd als schatting.",
     estimatedGas: "Laatst bekend gastarief gebruikt · geschat", selected: "Geselecteerd uur", electricity: "Stroom",
     gas: "Gas", outdoor: "Buiten", target: "Doel", choose: "Kies een uur voor de prijzen en doeltemperatuur.",
-    hp: "Warmtepomp (Airco)", cv: "Gas/CV heating", hybrid: "Hybride",
+    hp: "Warmtepomp (Airco)", cv: "Pelletkachel", hybrid: "Hybride",
     invalid: "Nog geen actuele planning beschikbaar", missingEntity: "Kies de Forward plan-sensor van deze integratie in de kaartinstellingen.",
     stale: "De planning is verouderd. Wacht op actuele prijzen, weer- en kamergegevens.",
     missing: "Wacht op volledige prijzen en weer voor het huidige uur. Onbekende stroomuren worden nooit aangevuld.",
@@ -89,14 +97,14 @@ const TEXT = {
     controlMismatch: "De gekozen schakelaar hoort niet bij dit plan. Kies de eigen regelschakelaar van de integratie.",
     disabled: "Uitgeschakeld", enabled: "Ingeschakeld", modelHelp: "Voorbeeldprofiel. Controleer de apparaatdocumentatie en installatiegegevens.",
     planSensor: "Forward plan-sensor", title: "Titel (optioneel)", showControl: "Toon de schakelaar voor automatische regeling",
-    controlEntity: "Schakelaar automatische regeling", editorHelp: "Alle verwarmingsinstellingen staan onder Instellingen → Apparaten & diensten → Smart house heating → Configureren.",
-    selectSensor: "Kies een Forward plan-sensor", selectControl: "Gebruik de gekoppelde regelschakelaar", editorMissing: "Er is nog geen Smart house heating-plansensor beschikbaar.",
+    controlEntity: "Schakelaar automatische regeling", editorHelp: "Alle verwarmingsinstellingen staan onder Instellingen → Apparaten & diensten → Smart House Heating – Nordic Fire → Configureren.",
+    selectSensor: "Kies een Forward plan-sensor", selectControl: "Gebruik de gekoppelde regelschakelaar", editorMissing: "Er is nog geen Smart House Heating – Nordic Fire-plansensor beschikbaar.",
     gasReason: "Bij {price} per kWh stroom levert {name} de lagere geschatte verwarmingskosten.",
     risingReason: "De stroomprijs stijgt naar {price} per kWh; {name} wordt dan het voordeligere advies.",
     hpReason: "Bij {price} per kWh stroom en {temperature} buiten levert {name} de lagere geschatte verwarmingskosten.",
-    hybridReason: "De geschatte warmtevraag is {demand} kW, boven het warmtepompvermogen van {capacity} kW; Gas/CV heating ondersteunt.",
+    hybridReason: "De geschatte warmtevraag is {demand} kW, boven het warmtepompvermogen van {capacity} kW; de pelletkachel ondersteunt.",
     hybridUnknown: "De geschatte vraag is groter dan het warmtepompvermogen; het plan adviseert beide warmtebronnen te gebruiken.",
-    tieReason: "De geschatte verwarmingskosten zijn gelijk; het plan kiest Gas/CV heating.",
+    tieReason: "De geschatte verwarmingskosten zijn gelijk; het plan houdt de pelletkachel aan om onnodig wisselen te voorkomen.",
     metricHelp: "De prestatiecijfers zijn schattingen. Controleer de apparaatdocumentatie, installatiegegevens en het energiecontract.",
   },
 };
@@ -105,16 +113,16 @@ const METRICS = {
   electricity_price: ["Electricity price", "Elektriciteitsprijs"], gas_price: ["Gas price", "Gasprijs"],
   outside_temperature: ["Outdoor temperature", "Buitentemperatuur"], inside_temperature: ["Indoor temperature", "Binnentemperatuur"],
   target_temperature: ["Target temperature", "Doeltemperatuur"], plan_coverage_hours: ["Plan coverage", "Beschikbare planning"],
-  boiler_efficiency: ["Gas/CV heating efficiency", "Rendement Gas/CV heating"], heat_loss_w_m2: ["Reference heat loss", "Referentiewarmteverlies"],
+  boiler_efficiency: ["Pellet stove efficiency", "Rendement pelletkachel"], heat_loss_w_m2: ["Reference heat loss", "Referentiewarmteverlies"],
   cop: ["Estimated COP", "Geschatte COP"], heat_demand_kw: ["Estimated heat demand", "Geschatte warmtevraag"],
-  hp_heat_price: ["Heat pump heat price", "Warmteprijs warmtepomp"], gas_heat_price: ["Gas/CV heat price", "Warmteprijs Gas/CV heating"],
-  hp_hourly_cost: ["Estimated heat pump / hybrid hourly cost", "Geschatte uurkosten warmtepomp / hybride"], gas_hourly_cost: ["Estimated Gas/CV hourly cost", "Geschatte uurkosten Gas/CV heating"],
+  hp_heat_price: ["Heat pump heat price", "Warmteprijs warmtepomp"], gas_heat_price: ["Pellet stove heat price", "Warmteprijs pelletkachel"],
+  hp_hourly_cost: ["Estimated heat pump / hybrid hourly cost", "Geschatte uurkosten warmtepomp / hybride"], gas_hourly_cost: ["Estimated pellet stove hourly cost", "Geschatte uurkosten pelletkachel"],
   break_even_electricity_price: ["Break-even electricity price", "Omslagpunt stroomprijs"], break_even_cop: ["Break-even COP", "Benodigde COP voor omslagpunt"],
   room_area_m2: ["Heated floor area", "Verwarmd oppervlak"], heat_pump_capacity_kw: ["Heat pump thermal capacity", "Thermisch vermogen warmtepomp"],
   cop_correction: ["COP correction", "COP-correctie"], heat_pump_model: ["Heat pump / Airco model", "Warmtepomp-/Aircomodel"],
-  boiler_model: ["Gas/CV heating model", "Gas/CV heating-model"], gas_energy_kwh_m3: ["Gas energy content", "Energie-inhoud gas"],
+  boiler_model: ["Pellet stove model", "Model pelletkachel"], gas_energy_kwh_m3: ["Gas energy content", "Energie-inhoud gas"],
   electricity_surcharge: ["Electricity correction", "Correctie stroomprijs"], gas_surcharge: ["Gas correction", "Correctie gasprijs"],
-  heat_pump_enabled: ["Heat pump included", "Warmtepomp opgenomen"], boiler_enabled: ["Gas/CV heating included", "Gas/CV heating opgenomen"],
+  heat_pump_enabled: ["Heat pump included", "Warmtepomp opgenomen"], boiler_enabled: ["Pellet stove included", "Pelletkachel opgenomen"],
   min_temperature: ["Minimum room safety limit", "Minimale kamertemperatuurgrens"], max_temperature: ["Maximum room safety limit", "Maximale kamertemperatuurgrens"],
   setback_temperature: ["Setback temperature", "Verlaagde temperatuur"], max_data_age_minutes: ["Maximum electricity/weather age", "Maximale ouderdom stroom/weer"],
   max_gas_carry_hours: ["Maximum carried gas tariff age", "Maximale ouderdom doorgetrokken gastarief"],
@@ -138,7 +146,7 @@ function formatTime(value, language, timezone = "UTC", day = false) {
   catch { return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value)); }
 }
 function sourceName(kind, names, language) { return String(names?.[kind] || dictionary(language)[kind === "hp" ? "hp" : kind === "gas" ? "cv" : "hybrid"]).slice(0, 200); }
-function shortSourceName(kind, names, language) { const name = sourceName(kind, names, language); return kind === "hp" && /^(Heat pump|Warmtepomp)\s*\(Airco\)$/i.test(name) ? "Airco" : kind === "gas" && name === "Gas/CV heating" ? "Gas/CV" : name; }
+function shortSourceName(kind, names, language) { const name = sourceName(kind, names, language); return kind === "hp" && /^(Heat pump|Warmtepomp)\s*\(Airco\)$/i.test(name) ? "Airco" : kind === "gas" && /^(Pellet stove|Pelletkachel)$/i.test(name) ? "Pellet" : name; }
 function fill(template, values) { return template.replace(/\{([a-z]+)\}/g, (_, key) => String(values[key] ?? "—")); }
 
 /** Fail closed: never present an old plan or a gap as a current recommendation. */
@@ -228,8 +236,22 @@ export function switchReason(event, names = {}, language = "en", capacity = null
   return fill(text.hpReason, values);
 }
 
+/** Explain why automatic control is (not) switching, most specific reason first. */
+export function controlStatusLabel(text, control, armed) {
+  const status = control?.status, interlock = String(control?.pellet_interlock || "");
+  if (control?.recovery_pending) return text.recovery;
+  if (status === "pellet_shutdown_requested_wait_for_sensor_off" || interlock.startsWith("waiting_for_pellet_off") || interlock === "pellet_shutdown_requested_wait_for_sensor_off") return text.pelletWait;
+  if (status === "temperature_fallback") return text.fallback;
+  if (armed && interlock.startsWith("pellet_status_") && interlock !== "pellet_status_off") return fill(text.pelletBlocked, { status: interlock.replace("pellet_status_", "").toUpperCase() });
+  if (armed && control?.switch_guard === "pellet_min_cycle") return text.guardCycle;
+  if (armed && control?.switch_guard === "switch_margin") return text.guardMargin;
+  if (status === "minimum_dwell") return text.dwell;
+  if (armed) return text.controlled;
+  return !status || ["advisory", "manual_pause", "unloaded"].includes(status) ? text.advice : text.paused;
+}
+
 export function validateCardConfig(config) {
-  if (!config || typeof config !== "object" || typeof config.entity !== "string" || !/^sensor\.[a-z0-9_]+$/.test(config.entity)) throw new Error("Select a Smart house heating Forward plan sensor.");
+  if (!config || typeof config !== "object" || typeof config.entity !== "string" || !/^sensor\.[a-z0-9_]+$/.test(config.entity)) throw new Error("Select a Smart House Heating – Nordic Fire Forward plan sensor.");
   if (config.control_entity && (typeof config.control_entity !== "string" || !/^switch\.[a-z0-9_]+$/.test(config.control_entity))) throw new Error("The automatic-control entity must be a switch.");
   if (config.show_control !== undefined && typeof config.show_control !== "boolean") throw new Error("show_control must be a boolean.");
   if (config.title !== undefined && typeof config.title !== "string") throw new Error("The card title must be text.");
@@ -276,11 +298,7 @@ export class SmartHouseHeatingCard extends HTMLElement {
   _controlStatus(text, attributes) {
     const state = this._hass?.states?.[this._controlId()];
     const armed = state ? state.state === "on" : attributes.control?.armed === true;
-    if (attributes.control?.recovery_pending) return { label: text.recovery, armed };
-    if (attributes.control?.status === "temperature_fallback") return { label: text.fallback, armed };
-    if (attributes.control?.status === "minimum_dwell") return { label: text.dwell, armed };
-    if (armed) return { label: text.controlled, armed };
-    return { label: !attributes.control?.status || ["advisory", "manual_pause", "unloaded"].includes(attributes.control.status) ? text.advice : text.paused, armed };
+    return { label: controlStatusLabel(text, attributes.control, armed), armed };
   }
   _render() {
     if (!this._config) return;
@@ -305,7 +323,7 @@ export class SmartHouseHeatingCard extends HTMLElement {
       ancestor = ancestor.parentElement || ancestor.getRootNode?.().host || null;
     }
     const pageX = window.scrollX, pageY = window.scrollY;
-    const title = this._config.title || "Smart house heating", zone = attributes.zone_name || "";
+    const title = this._config.title || "Smart House Heating – Nordic Fire", zone = attributes.zone_name || "";
     let controls = "";
     if (this._config.show_control) {
       const state = this._hass?.states?.[this._controlId()];
@@ -379,7 +397,7 @@ export class SmartHouseHeatingCard extends HTMLElement {
   }
   _costOverview(attrs, language, timezone) {
     const nl = language === "nl";
-    const t = {title:nl?"Geschatte verwarmingskosten":"Estimated heating costs",intro:nl?"Kostenraming op basis van de verwarmingsplanning; geen meter- of werkelijk verbruiksmeting.":"Model estimate from the heating plan; not a meter or actual consumption reading.",week:nl?"Afgelopen 30 dagen":"Last 30 days",hp:nl?"Airco":"Air conditioning",pellet:nl?"Pelletkachel":"Pellet stove",gas:nl?"Gas/CV":"Gas/boiler",noData:nl?"Nog geen kostenregistratie. De raming wordt opgebouwd wanneer de autonome regeling actief is.":"No cost history yet. Estimates accumulate while autonomous control is active.",unavailable:nl?"Geen registratie":"Not recorded"};
+    const t = {title:nl?"Geschatte verwarmingskosten":"Estimated heating costs",intro:nl?"Kostenraming op basis van de verwarmingsplanning; geen meter- of werkelijk verbruiksmeting.":"Model estimate from the heating plan; not a meter or actual consumption reading.",week:nl?"Afgelopen 30 dagen":"Last 30 days",hp:nl?"Airco":"Air conditioning",pellet:nl?"Pelletkachel":"Pellet stove",gas:nl?"Gas/CV":"Gas/boiler",noData:nl?"Nog geen kostenregistratie. De raming wordt opgebouwd zodra een warmtebron aan het verwarmen is, ook zonder autonome regeling.":"No cost history yet. Estimates accumulate whenever a heat source is heating, with or without autonomous control.",unavailable:nl?"Geen registratie":"Not recorded"};
     const records=Array.isArray(attrs.daily_costs)?attrs.daily_costs:[];
     const byDate=new Map(records.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r?.date||"")&&finite(r?.total_eur)).map(r=>[r.date,r]));
     const parts=new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()).split("-").map(Number);
@@ -387,7 +405,9 @@ export class SmartHouseHeatingCard extends HTMLElement {
     for(let i=0;i<30;i++){const d=new Date(today);d.setUTCDate(d.getUTCDate()-i);const key=d.toISOString().slice(0,10);const record=byDate.get(key);const label=new Intl.DateTimeFormat(nl?"nl-NL":"en-GB",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(d);days.push({key,label,record});}
     const vals=days.map(d=>d.record?.total_eur).filter(finite),max=Math.max(.01,...vals),sum=vals.reduce((a,b)=>a+b,0),has=days.some(d=>d.record),pellet=attrs.pellet_mode===true;
     const sourceTotals=[{key:"hp",label:t.hp},{key:"gas",label:pellet?t.pellet:t.gas}].map(x=>({...x,value:days.reduce((a,d)=>a+(finite(d.record?.sources?.[x.key])?d.record.sources[x.key]:0),0)}));
-    const summary=`<div class="cost-summary"><div><span>${nl?"Totaal laatste 30 dagen":"Total last 30 days"}</span><strong>${money(sum,language)}</strong></div>${sourceTotals.map(x=>`<div><span>${escapeHTML(x.label)} · ${nl?"30 dagen":"30 days"}</span><strong>${money(x.value,language)}</strong></div>`).join("")}</div>`;
+    const bags=days.reduce((a,d)=>a+(finite(d.record?.pellet_bags)?d.record.pellet_bags:0),0);
+    const bagTile=pellet?`<div><span>${nl?"Zakken pellets · 30 dagen (geschat)":"Pellet bags · 30 days (estimated)"}</span><strong>${number(bags,language,1)}</strong></div>`:"";
+    const summary=`<div class="cost-summary"><div><span>${nl?"Totaal laatste 30 dagen":"Total last 30 days"}</span><strong>${money(sum,language)}</strong></div>${sourceTotals.map(x=>`<div><span>${escapeHTML(x.label)} · ${nl?"30 dagen":"30 days"}</span><strong>${money(x.value,language)}</strong></div>`).join("")}${bagTile}</div>`;
     const chart=`<div class="cost-chart" role="img" aria-label="${t.week}"><div class="cost-chart-bars">${days.map(d=>`<div class="cost-chart-day"><div class="cost-chart-column"><span style="height:${d.record?Math.max(2,d.record.total_eur/max*100):0}%"></span></div><small>${escapeHTML(d.label.split(" ")[0])}</small></div>`).join("")}</div></div>`;
     const cards=days.map(d=>{const r=d.record;const hp=r?.sources?.hp,secondary=r?.sources?.gas;const details=`${finite(hp)&&hp>0?`<span><i class="dot"></i>${t.hp}: ${money(hp,language)}</span>`:""}${finite(secondary)&&secondary>0?`<span><i class="dot gas"></i>${pellet?t.pellet:t.gas}: ${money(secondary,language)}</span>`:""}`;return `<article class="cost-day"><div class="cost-day-head"><strong>${escapeHTML(d.label)}</strong><b>${r?money(r.total_eur,language):t.unavailable}</b></div><div class="cost-track"><span style="width:${r?Math.max(2,r.total_eur/max*100):0}%"></span></div><div class="cost-sources">${details||`<span class="cost-muted">${t.unavailable}</span>`}</div></article>`;}).join("");
     return `<section class="cost-overview"><header class="advanced-heading"><div class="eyebrow">${t.week}</div><h2>${t.title}</h2><p>${t.intro}</p></header>${has?`${summary}${chart}<div class="cost-days">${cards}</div>`:`<div class="empty" role="status"><strong>${t.noData}</strong></div>`}<p class="note">${nl?"Geschatte kosten · geen werkelijke meterstanden":"Estimated costs · not actual meter readings"}</p></section>`;
@@ -404,7 +424,7 @@ export class SmartHouseHeatingCard extends HTMLElement {
       rows += `<tr class="group"><th colspan="3">${text[section]}</th></tr>`;
       rows += selected.map((metric) => {
         const pellet = attrs.pellet_mode === true;
-    const pelletLabels = { gas_price: ["Pellet price", "Pelletprijs"], boiler_efficiency: ["Pellet stove efficiency", "Rendement pelletkachel"], gas_heat_price: ["Pellet heat price", "Warmteprijs pelletkachel"], gas_hourly_cost: ["Estimated pellet stove hourly cost", "Geschatte uurkosten pelletkachel"], boiler_model: ["Pellet stove model", "Pelletkachelmodel"], boiler_enabled: ["Pellet stove included", "Pelletkachel opgenomen"], pellet_bag_price_eur: ["Pellet bag price", "Prijs per zak pellets"], pellet_energy_kwh_kg: ["Pellet energy content", "Energie-inhoud pellets"], heat_pump_temperature_offset: ["Heat pump setpoint offset", "Temperatuurcorrectie airco"], boiler_temperature_offset: ["Pellet stove setpoint offset", "Temperatuurcorrectie pelletkachel"] };
+    const pelletLabels = { gas_price: ["Pellet price", "Pelletprijs"], boiler_efficiency: ["Pellet stove efficiency", "Rendement pelletkachel"], gas_heat_price: ["Pellet heat price", "Warmteprijs pelletkachel"], gas_hourly_cost: ["Estimated pellet stove hourly cost", "Geschatte uurkosten pelletkachel"], boiler_model: ["Pellet stove model", "Pelletkachelmodel"], boiler_enabled: ["Pellet stove included", "Pelletkachel opgenomen"], pellet_bag_price_eur: ["Pellet bag price", "Prijs per zak pellets"], pellet_energy_kwh_kg: ["Pellet energy content", "Energie-inhoud pellets"], pellet_cost_per_kwh: ["Pellet cost per kWh of heat", "Pelletkosten per kWh warmte"], heat_pump_temperature_offset: ["Heat pump setpoint offset", "Temperatuurcorrectie airco"], boiler_temperature_offset: ["Pellet stove setpoint offset", "Temperatuurcorrectie pelletkachel"] };
     if (pellet && ["gas_price", "gas_energy_kwh_m3", "gas_surcharge", "max_gas_carry_hours"].includes(metric.key)) return "";
     const label = (pellet ? pelletLabels[metric.key] : null)?.[language === "nl" ? 1 : 0] || METRICS[metric.key]?.[language === "nl" ? 1 : 0] || String(metric.key || "");
         const origin = !model.valid && section === "current_inputs" ? "unavailable" : ["live", "input", "calculated", "estimated", "profile", "unavailable"].includes(metric.origin) ? metric.origin : "unavailable";
@@ -519,4 +539,4 @@ export class SmartHouseHeatingCardEditor extends HTMLElement {
 if (!customElements.get("smart-house-heating-card")) customElements.define("smart-house-heating-card", SmartHouseHeatingCard);
 if (!customElements.get("smart-house-heating-card-editor")) customElements.define("smart-house-heating-card-editor", SmartHouseHeatingCardEditor);
 window.customCards = window.customCards || [];
-if (!window.customCards.some((card) => card.type === "smart-house-heating-card")) window.customCards.push({ type: "smart-house-heating-card", name: "Smart house heating", description: "Heating plan, source changes and advanced metrics", preview: true });
+if (!window.customCards.some((card) => card.type === "smart-house-heating-card")) window.customCards.push({ type: "smart-house-heating-card", name: "Smart House Heating – Nordic Fire", description: "Heating plan, source changes and advanced metrics", preview: true });
