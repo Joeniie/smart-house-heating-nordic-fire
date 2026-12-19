@@ -604,7 +604,10 @@ async def test_autonomous_permission_screen_requires_ack_and_saves_selection(flo
 async def test_basic_forms_are_small_and_advanced_defaults_survive_round_trip(
     flow_hass,
 ):
-    from custom_components.smart_house_heating_nordic_fire.config_flow import BASIC_FIELDS
+    from custom_components.smart_house_heating_nordic_fire.config_flow import (
+        BASIC_FIELDS,
+        PELLET_ONLY_FIELDS,
+    )
 
     flow = options_flow(
         flow_hass,
@@ -616,7 +619,10 @@ async def test_basic_forms_are_small_and_advanced_defaults_survive_round_trip(
     )
     for name in ("room", "sources", "prices"):
         form = await getattr(flow, f"async_step_{name}")()
-        assert {k.schema for k in form["data_schema"].schema} == set(BASIC_FIELDS[name])
+        # Without a pellet status sensor, pellet-only fields are hidden.
+        assert {k.schema for k in form["data_schema"].schema} == set(BASIC_FIELDS[name]) - set(
+            PELLET_ONLY_FIELDS
+        )
     for name in (
         "heat_pump_profile",
         "gas_profile",

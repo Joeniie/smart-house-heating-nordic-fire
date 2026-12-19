@@ -52,7 +52,8 @@
           "boiler_enabled": "Pelletkachel (Nordic Fire) opnemen",
           "boiler_entity_id": "Thermostaat van de pelletkachel",
           "pellet_status_entity_id": "Statussensor van de pelletkachel",
-          "pellet_bag_price_eur": "Prijs per zak pellets (€)"
+          "pellet_bag_price_eur": "Prijs per zak pellets (€)",
+          "pellet_bags_low_threshold": "Melding pellets bijna op (zakken)"
         },
         "data_description": {
           "heat_pump_enabled": "Neem de warmtepomp (airco) op in de prijsvergelijking en planning.",
@@ -60,7 +61,8 @@
           "boiler_enabled": "Neem de Nordic Fire-pelletkachel op in de prijsvergelijking en planning.",
           "boiler_entity_id": "Selecteer climate.pelletkachel. Laat leeg voor alleen advies; voor autonome regeling is de thermostaat nodig.",
           "pellet_status_entity_id": "Selecteer sensor.pelletkachel_status. Alleen de status OFF geeft na uitschakelen toestemming om de airco te starten. STAND-BY en FINAL CLEANING zijn niet voldoende.",
-          "pellet_bag_price_eur": "Vul de actuele prijs per zak in. Zakgewicht, energie-inhoud en rendement staan onder Configureren → Geavanceerd → Apparaatprofiel. Een attribuut fuel_price_eur op de statussensor (prijs per zak, 1–100 EUR) gaat boven deze waarde."
+          "pellet_bag_price_eur": "Vul de actuele prijs per zak in. Zakgewicht, energie-inhoud en rendement staan onder Configureren → Geavanceerd → Apparaatprofiel. Een attribuut fuel_price_eur op de statussensor (prijs per zak, 1–100 EUR) gaat boven deze waarde.",
+          "pellet_bags_low_threshold": "Toon een melding als de geschatte voorraad tot dit aantal zakken daalt. Vul je voorraad in bij de entiteit Pellet bags in stock na het kopen of tellen; de integratie trekt het geschatte verbruik eraf. 0 schakelt de melding uit."
         }
       },
       "schedule": {
@@ -364,7 +366,8 @@
           "boiler_enabled": "Pelletkachel (Nordic Fire) opnemen",
           "boiler_entity_id": "Thermostaat van de pelletkachel",
           "pellet_status_entity_id": "Statussensor van de pelletkachel",
-          "pellet_bag_price_eur": "Prijs per zak pellets (€)"
+          "pellet_bag_price_eur": "Prijs per zak pellets (€)",
+          "pellet_bags_low_threshold": "Melding pellets bijna op (zakken)"
         },
         "data_description": {
           "heat_pump_enabled": "Neem de warmtepomp (airco) op in de prijsvergelijking en planning.",
@@ -372,7 +375,8 @@
           "boiler_enabled": "Neem de Nordic Fire-pelletkachel op in de prijsvergelijking en planning.",
           "boiler_entity_id": "Selecteer climate.pelletkachel. Laat leeg voor alleen advies; voor autonome regeling is de thermostaat nodig.",
           "pellet_status_entity_id": "Selecteer sensor.pelletkachel_status. Alleen de status OFF geeft na uitschakelen toestemming om de airco te starten. STAND-BY en FINAL CLEANING zijn niet voldoende.",
-          "pellet_bag_price_eur": "Vul de actuele prijs per zak in. Zakgewicht, energie-inhoud en rendement staan onder Configureren → Geavanceerd → Apparaatprofiel. Een attribuut fuel_price_eur op de statussensor (prijs per zak, 1–100 EUR) gaat boven deze waarde."
+          "pellet_bag_price_eur": "Vul de actuele prijs per zak in. Zakgewicht, energie-inhoud en rendement staan onder Configureren → Geavanceerd → Apparaatprofiel. Een attribuut fuel_price_eur op de statussensor (prijs per zak, 1–100 EUR) gaat boven deze waarde.",
+          "pellet_bags_low_threshold": "Toon een melding als de geschatte voorraad tot dit aantal zakken daalt. Vul je voorraad in bij de entiteit Pellet bags in stock na het kopen of tellen; de integratie trekt het geschatte verbruik eraf. 0 schakelt de melding uit."
         }
       },
       "schedule": {

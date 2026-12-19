@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0-beta.2
+
+### Added
+- **Pellet stock with low-stock alert.** New entity *Pellet bags in stock*: enter the number of bags after buying or counting. The integration subtracts the estimated bags burned and shows a notification (in Dutch when Home Assistant is set to Dutch) when the stock drops to the threshold (default 3 bags, set under *Heating sources*; 0 disables it). Setting a new stock dismisses the notification. The entity also estimates the days left from the last 7 days of use.
+- The dashboard cost overview shows the current stock and days left, highlighted when low.
+
+### Fixed
+- The daily cost bars and the 30-day chart are now stacked per source: air conditioning in blue, pellet stove in orange. Before, the whole bar was blue. Days without costs no longer show a small blue dot.
+
 ## 0.5.0-beta.1
 
 ### Fixed

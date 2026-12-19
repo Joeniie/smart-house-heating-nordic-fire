@@ -443,6 +443,15 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
             "source_names": {source.kind: source.name for source in settings.sources},
             "source_profiles": profiles,
             "pellet_mode": pellet_mode,
+            "pellet_stock": {
+                "bags": getattr(coordinator, "pellet_stock", None),
+                "low_threshold": options.get("pellet_bags_low_threshold", 3),
+                "days_left": coordinator.pellet_days_left(now)
+                if hasattr(coordinator, "pellet_days_left")
+                else None,
+            }
+            if pellet_mode
+            else None,
             "current_inputs": {
                 "inside_temperature": inside,
                 "inside_origin": inside_origin,

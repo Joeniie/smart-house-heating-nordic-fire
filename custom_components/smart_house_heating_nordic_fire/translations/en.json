@@ -52,7 +52,8 @@
           "boiler_enabled": "Nordic Fire pellet stove",
           "boiler_entity_id": "Pellet-stove thermostat",
           "pellet_status_entity_id": "Pellet-stove status sensor",
-          "pellet_bag_price_eur": "Pellet bag price (€)"
+          "pellet_bag_price_eur": "Pellet bag price (€)",
+          "pellet_bags_low_threshold": "Low pellet stock alert (bags)"
         },
         "data_description": {
           "heat_pump_enabled": "Include Heat pump (Airco) in the price comparison and plan.",
@@ -60,7 +61,8 @@
           "boiler_enabled": "Include the Nordic Fire pellet stove in cost comparison and planning.",
           "boiler_entity_id": "Select climate.pelletkachel. Leave empty for advice only; autonomous control requires the thermostat.",
           "pellet_status_entity_id": "Select sensor.pelletkachel_status. Only OFF releases the air conditioner after shutdown. STAND-BY and FINAL CLEANING are not sufficient.",
-          "pellet_bag_price_eur": "Enter your current price per bag. Bag weight, energy content and stove efficiency are under Configure → Advanced → Device profile. A fuel_price_eur attribute on the status sensor (price per bag, 1–100 EUR) overrides this value."
+          "pellet_bag_price_eur": "Enter your current price per bag. Bag weight, energy content and stove efficiency are under Configure → Advanced → Device profile. A fuel_price_eur attribute on the status sensor (price per bag, 1–100 EUR) overrides this value.",
+          "pellet_bags_low_threshold": "Show a notification when the estimated stock drops to this many bags. Enter your stock in the Pellet bags in stock entity after buying or counting bags; the integration subtracts the estimated use. 0 disables the alert."
         }
       },
       "schedule": {
@@ -364,7 +366,8 @@
           "boiler_enabled": "Nordic Fire pellet stove",
           "boiler_entity_id": "Pellet-stove thermostat",
           "pellet_status_entity_id": "Pellet-stove status sensor",
-          "pellet_bag_price_eur": "Pellet bag price (€)"
+          "pellet_bag_price_eur": "Pellet bag price (€)",
+          "pellet_bags_low_threshold": "Low pellet stock alert (bags)"
         },
         "data_description": {
           "heat_pump_enabled": "Include Heat pump (Airco) in the price comparison and plan.",
@@ -372,7 +375,8 @@
           "boiler_enabled": "Include the Nordic Fire pellet stove in cost comparison and planning.",
           "boiler_entity_id": "Select climate.pelletkachel. Leave empty for advice only; autonomous control requires the thermostat.",
           "pellet_status_entity_id": "Select sensor.pelletkachel_status. Only OFF releases the air conditioner after shutdown. STAND-BY and FINAL CLEANING are not sufficient.",
-          "pellet_bag_price_eur": "Enter your current price per bag. Bag weight, energy content and stove efficiency are under Configure → Advanced → Device profile. A fuel_price_eur attribute on the status sensor (price per bag, 1–100 EUR) overrides this value."
+          "pellet_bag_price_eur": "Enter your current price per bag. Bag weight, energy content and stove efficiency are under Configure → Advanced → Device profile. A fuel_price_eur attribute on the status sensor (price per bag, 1–100 EUR) overrides this value.",
+          "pellet_bags_low_threshold": "Show a notification when the estimated stock drops to this many bags. Enter your stock in the Pellet bags in stock entity after buying or counting bags; the integration subtracts the estimated use. 0 disables the alert."
         }
       },
       "schedule": {

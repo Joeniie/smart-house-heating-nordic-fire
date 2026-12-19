@@ -1,8 +1,8 @@
 """Integration constants."""
 
 DOMAIN = "smart_house_heating_nordic_fire"
-VERSION = "0.5.0-beta.1"
-PLATFORMS = ["sensor", "switch"]
+VERSION = "0.5.0-beta.2"
+PLATFORMS = ["sensor", "switch", "number"]
 DEFAULTS = {
     "price_format": "custom",  # Preserve existing explicit mappings until users opt into detection.
     "control_mode": "advice",
@@ -34,4 +34,6 @@ DEFAULTS = {
     "pellet_min_cycle_seconds": 3600,
     # Notify when the stove has not reported OFF this long after a stop request.
     "pellet_off_wait_alert_minutes": 45,
+    # Notify when the estimated pellet stock drops to this many bags.
+    "pellet_bags_low_threshold": 3,
 }

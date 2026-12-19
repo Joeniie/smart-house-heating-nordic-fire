@@ -201,3 +201,100 @@ def test_disabled_desired_helper_is_accepted():
         ]
         == ""
     )
+
+
+def stock_coordinator(stock, threshold=3):
+    item = coordinator(pellet_bags_low_threshold=threshold)
+    item.pellet_stock = stock
+    item._stock_low_notified = False
+    item.stock_store = SimpleNamespace(async_save=AsyncMock())
+    item.cost_history = []
+    item.settings = SimpleNamespace(timezone="Europe/Amsterdam")
+    item.hass = SimpleNamespace(config=SimpleNamespace(language="nl"))
+    item._publish_plan = lambda: None
+    return item
+
+
+@pytest.mark.asyncio
+async def test_low_pellet_stock_notifies_once_and_rearms_after_restock():
+    item = stock_coordinator(5.0)
+    with patch(
+        "custom_components.smart_house_heating_nordic_fire.coordinator.persistent_notification"
+    ) as notification:
+        await item._async_stock_changed()
+        notification.async_create.assert_not_called()
+        item.pellet_stock = 2.5
+        await item._async_stock_changed()
+        await item._async_stock_changed()
+        assert notification.async_create.call_count == 1
+        assert notification.async_create.call_args.kwargs["title"] == "Pellets bijna op"
+        await item.async_set_pellet_stock(10)
+        notification.async_dismiss.assert_called_once()
+        assert item._stock_low_notified is False
+    item.stock_store.async_save.assert_awaited_with({"bags": 10.0, "low_notified": False})
+
+
+@pytest.mark.asyncio
+async def test_zero_threshold_disables_the_low_stock_alert():
+    item = stock_coordinator(0.0, threshold=0)
+    with patch(
+        "custom_components.smart_house_heating_nordic_fire.coordinator.persistent_notification"
+    ) as notification:
+        await item._async_stock_changed()
+        notification.async_create.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_invalid_stock_is_rejected():
+    from homeassistant.exceptions import HomeAssistantError
+
+    item = stock_coordinator(None)
+    with pytest.raises(HomeAssistantError):
+        await item.async_set_pellet_stock(-1)
+
+
+def test_days_left_uses_the_last_seven_days_of_use():
+    item = stock_coordinator(7.0)
+    now = datetime(2026, 12, 19, 12, 0, tzinfo=UTC)
+    item.cost_history = [
+        {"date": f"2026-12-{day:02d}", "pellet_bags": 1.0} for day in range(12, 19)
+    ] + [{"date": "2026-12-19", "pellet_bags": 5.0}]  # Today is incomplete; ignored.
+    assert item.pellet_days_left(now) == 7.0
+    item.pellet_stock = None
+    assert item.pellet_days_left(now) is None
+
+
+@pytest.mark.asyncio
+async def test_burned_bags_are_subtracted_from_the_stock():
+    now = datetime(2026, 12, 12, 12, 1, tzinfo=UTC)
+    item = stock_coordinator(4.0)
+    item._cost_last_at = now - timedelta(minutes=1)
+    item.plan = None
+    item.last_advice = SimpleNamespace(
+        slots=(
+            SimpleNamespace(
+                start=now - timedelta(minutes=30),
+                end=now + timedelta(minutes=30),
+                hp_hourly_cost=0.30,
+                gas_hourly_cost=60.0,
+            ),
+        )
+    )
+    item.settings = SimpleNamespace(
+        timezone="Europe/Amsterdam",
+        sources=(SimpleNamespace(kind="gas", climate_entity_id=PELLET),),
+    )
+    item._pellet_bag_price = 6.0
+    states = {
+        PELLET: SimpleNamespace(state="heat", attributes={"hvac_action": "heating"}),
+    }
+    item.hass = SimpleNamespace(
+        states=SimpleNamespace(get=states.get), config=SimpleNamespace(language="en")
+    )
+    item.cost_store = SimpleNamespace(async_save=AsyncMock())
+    with patch(
+        "custom_components.smart_house_heating_nordic_fire.coordinator.persistent_notification"
+    ):
+        await HeatingCoordinator._record_daily_cost(item, now)
+    # One minute at EUR 60/h = EUR 1 = 1/6 bag.
+    assert item.pellet_stock == pytest.approx(4.0 - 1 / 6)

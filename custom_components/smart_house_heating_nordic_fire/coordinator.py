@@ -228,6 +228,9 @@ class HeatingCoordinator(DataUpdateCoordinator):
         self.history_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.history")
         self.cost_history = []
         self.cost_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.daily_costs")
+        self.stock_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.pellet_stock")
+        self.pellet_stock = None  # Bags; None until the user enters a stock.
+        self._stock_low_notified = False
         self._cost_last_at = None
         self._test_entities = set()
         self._test_task = None
@@ -246,6 +249,11 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 key=lambda item: item["date"],
             )[-30:]
         self._cost_last_at = datetime.now(UTC)
+        stock = await self.stock_store.async_load()
+        if isinstance(stock, dict):
+            bags = finite(stock.get("bags"))
+            self.pellet_stock = max(0.0, bags) if bags is not None else None
+            self._stock_low_notified = stock.get("low_notified") is True
         if isinstance(history, list):
             self.history = [item for item in history if isinstance(item, dict)][-3:]
         self.controller = SafeController(
@@ -635,14 +643,73 @@ class HeatingCoordinator(DataUpdateCoordinator):
             bag_price = getattr(self, "_pellet_bag_price", None)
             if source == "gas" and self.options.get("pellet_status_entity_id") and bag_price:
                 # Estimated bags burned: cost of the delivered heat / bag price.
-                record["pellet_bags"] = round(
-                    float(record.get("pellet_bags", 0)) + amount / bag_price, 4
-                )
+                bags = amount / bag_price
+                record["pellet_bags"] = round(float(record.get("pellet_bags", 0)) + bags, 4)
+                if getattr(self, "pellet_stock", None) is not None:
+                    self.pellet_stock = max(0.0, self.pellet_stock - bags)
+                    await self._async_stock_changed()
         self.cost_history = sorted(self.cost_history, key=lambda item: item.get("date", ""))[-30:]
         try:
             await self.cost_store.async_save(self.cost_history)
         except OSError:
             _LOGGER.warning("Could not save estimated daily heating costs")
+
+    def pellet_days_left(self, now=None):
+        """Estimate days of stock left from the last 7 days of bag usage."""
+        if self.pellet_stock is None:
+            return None
+        now = now or datetime.now(UTC)
+        today = now.astimezone(ZoneInfo(self.settings.timezone)).date()
+        recent = [
+            float(item.get("pellet_bags", 0) or 0)
+            for item in self.cost_history
+            if isinstance(item.get("date"), str)
+            and 0 < (today - datetime.fromisoformat(item["date"]).date()).days <= 7
+        ]
+        per_day = sum(recent) / 7 if recent else 0
+        return round(self.pellet_stock / per_day, 1) if per_day > 0 else None
+
+    async def async_set_pellet_stock(self, bags):
+        """Set the stock after buying or counting bags; re-arms the low alert."""
+        value = finite(bags)
+        if value is None or not 0 <= value <= 1000:
+            raise HomeAssistantError("Enter a pellet stock between 0 and 1000 bags.")
+        self.pellet_stock = value
+        await self._async_stock_changed()
+        self._publish_plan()
+
+    async def _async_stock_changed(self):
+        """Persist the stock and notify once when it drops to the threshold."""
+        threshold = float(self.options.get("pellet_bags_low_threshold", 3))
+        notification_id = f"{DOMAIN}_{self.entry.entry_id}_pellet_stock"
+        if threshold > 0 and self.pellet_stock is not None and self.pellet_stock <= threshold:
+            if not self._stock_low_notified:
+                self._stock_low_notified = True
+                dutch = str(getattr(self.hass.config, "language", "")).startswith("nl")
+                bags = f"{self.pellet_stock:.1f}".replace(".", "," if dutch else ".")
+                days = self.pellet_days_left()
+                if dutch:
+                    message = f"Nog ongeveer {bags} zakken pellets over voor {self.options['name']}"
+                    message += f" (± {days:g} dagen)." if days is not None else "."
+                    message += " Vul de voorraad aan in de entiteit Pellet bags in stock."
+                    title = "Pellets bijna op"
+                else:
+                    message = f"About {bags} bags of pellets left for {self.options['name']}"
+                    message += f" (about {days:g} days)." if days is not None else "."
+                    message += " Update the Pellet bags in stock entity after restocking."
+                    title = "Pellets running low"
+                persistent_notification.async_create(
+                    self.hass, message, title=title, notification_id=notification_id
+                )
+        elif self._stock_low_notified:
+            self._stock_low_notified = False
+            persistent_notification.async_dismiss(self.hass, notification_id)
+        try:
+            await self.stock_store.async_save(
+                {"bags": self.pellet_stock, "low_notified": self._stock_low_notified}
+            )
+        except OSError:
+            _LOGGER.warning("Could not save the pellet stock")
 
     def today_costs(self, now=None):
         """Return today's estimated cost record (local time), if any."""

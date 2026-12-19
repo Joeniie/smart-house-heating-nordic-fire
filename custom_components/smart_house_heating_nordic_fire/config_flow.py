@@ -90,6 +90,7 @@ def validate_config(data: dict[str, Any]) -> dict[str, Any]:
         ("switch_margin_percent", 0, 50),
         ("pellet_min_cycle_seconds", 0, 14400),
         ("pellet_off_wait_alert_minutes", 10, 240),
+        ("pellet_bags_low_threshold", 0, 100),
     ):
         value = normalized[key]
         if (
@@ -272,6 +273,7 @@ def schema(section: str, values: dict[str, Any]) -> vol.Schema:
         add("switch_margin_percent", number(0, 50, 1))
         add("pellet_min_cycle_seconds", number(0, 14400, 60))
         add("pellet_off_wait_alert_minutes", number(10, 240, 1))
+        add("pellet_bags_low_threshold", number(0, 100, 1))
     return vol.Schema(fields)
 
 
@@ -291,6 +293,7 @@ BASIC_FIELDS = {
         "boiler_entity_id",
         "pellet_status_entity_id",
         "pellet_bag_price_eur",
+        "pellet_bags_low_threshold",
     ),
     "room": (
         "indoor_temperature_entity_id",
@@ -361,6 +364,7 @@ PELLET_ONLY_FIELDS = (
     "pellet_energy_kwh_per_kg",
     "pellet_min_cycle_seconds",
     "pellet_off_wait_alert_minutes",
+    "pellet_bags_low_threshold",
 )
 
 

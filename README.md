@@ -45,6 +45,10 @@ If the pellet status sensor has a `fuel_price_eur` attribute, that value is used
 
 Estimated daily costs are recorded whenever a source is actually heating, also in advice mode. For the pellet stove, the integration also estimates the number of bags burned (sensor *Estimated pellet bags today* and the cost overview on the dashboard). These are model estimates, not meter readings.
 
+### Pellet stock
+
+The entity *Pellet bags in stock* holds your stock of bags. Set it after buying or counting bags; the integration subtracts the estimated bags burned. When the stock drops to the threshold under **Configure → Heating sources** (default 3 bags), a notification is shown; setting a new stock clears it. The entity's `estimated_days_left` attribute uses the last 7 days of use. Because the usage is an estimate, correct the stock now and then after counting.
+
 ## Manual comfort target
 
 Under **Configure → Room temperature** you can select a helper (`input_number`, `number` or `sensor`) with your desired room temperature. While it has a valid value (5–30 °C), it is used for every planned hour instead of the weekly schedule. Leave the field empty to use only the schedule. Existing installations keep using `input_number.gewenste_kamertemperatuur`.

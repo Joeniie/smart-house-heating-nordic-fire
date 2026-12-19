@@ -79,3 +79,16 @@ test("validates card configuration", () => {
   assert.throws(() => card.validateCardConfig({ entity: "light.x" }));
   assert.throws(() => card.validateCardConfig({ entity: "sensor.plan", control_entity: "light.x" }));
 });
+
+test("cost bars are stacked per source in their own colours", () => {
+  const segments = card.costSegments({ total_eur: 0.36, sources: { hp: 0.27, gas: 0.09 } }, 0.36);
+  assert.deepEqual(segments.map((part) => part.kind), ["hp", "gas"]);
+  assert.ok(Math.abs(segments[0].pct - 75) < 1e-9);
+  assert.ok(Math.abs(segments[1].pct - 25) < 1e-9);
+  const half = card.costSegments({ total_eur: 0.18, sources: { hp: 0, gas: 0.18 } }, 0.36);
+  assert.deepEqual(half.map((part) => [part.kind, part.pct]), [["gas", 50]]);
+  assert.deepEqual(card.costSegments({ total_eur: 0, sources: { hp: 0, gas: 0 } }, 0.36), []);
+  assert.deepEqual(card.costSegments(undefined, 0.36), []);
+  // Older records without a split still show their total.
+  assert.deepEqual(card.costSegments({ total_eur: 0.36 }, 0.36), [{ kind: "hp", pct: 100 }]);
+});
