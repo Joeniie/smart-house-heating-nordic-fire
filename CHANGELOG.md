@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0-beta.4
+
+### Added
+- **Measured air-conditioning costs.** Optional energy sensor for the air conditioner, by default `sensor.huiskamer_air_conditioning_energy_today`. Its costs become the measured kWh times the hourly electricity price. Daily meter resets, Wh units, outages and implausible jumps are handled; without a usable reading the estimate is used.
+- **Learning the air conditioner's real use.** In hours when only the air conditioner heats, the measured use is compared with the model. A correction factor (50–200 %) is adjusted slowly and the planner uses it as a lower or higher COP. The new entity *Air conditioning usage correction* shows the factor; set it to 100 % to start over. It can be switched off under *Heating sources*.
+- The cost overview shows the metered kWh per day and an "airco use vs model" tile.
+
 ## 0.5.0-beta.3
 
 ### Fixed

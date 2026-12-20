@@ -53,7 +53,9 @@
           "boiler_entity_id": "Thermostaat van de pelletkachel",
           "pellet_status_entity_id": "Statussensor van de pelletkachel",
           "pellet_bag_price_eur": "Prijs per zak pellets (€)",
-          "pellet_bags_low_threshold": "Melding pellets bijna op (zakken)"
+          "pellet_bags_low_threshold": "Melding pellets bijna op (zakken)",
+          "hp_energy_entity_id": "Energiesensor airco (kWh)",
+          "hp_learning_enabled": "Airco-verbruik leren"
         },
         "data_description": {
           "heat_pump_enabled": "Neem de warmtepomp (airco) op in de prijsvergelijking en planning.",
@@ -62,7 +64,9 @@
           "boiler_entity_id": "Selecteer climate.pelletkachel. Laat leeg voor alleen advies; voor autonome regeling is de thermostaat nodig.",
           "pellet_status_entity_id": "Selecteer sensor.pelletkachel_status. Alleen de status OFF geeft na uitschakelen toestemming om de airco te starten. STAND-BY en FINAL CLEANING zijn niet voldoende.",
           "pellet_bag_price_eur": "Vul de actuele prijs per zak in. Zakgewicht, energie-inhoud en rendement staan onder Configureren → Geavanceerd → Apparaatprofiel. Een attribuut fuel_price_eur op de statussensor (prijs per zak, 1–100 EUR) gaat boven deze waarde.",
-          "pellet_bags_low_threshold": "Toon een melding als de geschatte voorraad tot dit aantal zakken daalt. Vul je voorraad in bij de entiteit Pellet bags in stock na het kopen of tellen; de integratie trekt het geschatte verbruik eraf. 0 schakelt de melding uit."
+          "pellet_bags_low_threshold": "Toon een melding als de geschatte voorraad tot dit aantal zakken daalt. Vul je voorraad in bij de entiteit Pellet bags in stock na het kopen of tellen; de integratie trekt het geschatte verbruik eraf. 0 schakelt de melding uit.",
+          "hp_energy_entity_id": "Optioneel. Een sensor met het energieverbruik van de airco in kWh, zoals sensor.huiskamer_air_conditioning_energy_today (dagtellers die om middernacht naar 0 gaan werken ook). Het kostenoverzicht rekent dan met de gemeten kWh × de stroomprijs per uur in plaats van een schatting. Laat leeg om te schatten.",
+          "hp_learning_enabled": "Vergelijk het gemeten verbruik met het model in uren waarin alleen de airco verwarmt, en pas de planning langzaam aan. Het resultaat zie je in de entiteit Air conditioning usage correction; zet die op 100 % om opnieuw te beginnen."
         }
       },
       "schedule": {
@@ -367,7 +371,9 @@
           "boiler_entity_id": "Thermostaat van de pelletkachel",
           "pellet_status_entity_id": "Statussensor van de pelletkachel",
           "pellet_bag_price_eur": "Prijs per zak pellets (€)",
-          "pellet_bags_low_threshold": "Melding pellets bijna op (zakken)"
+          "pellet_bags_low_threshold": "Melding pellets bijna op (zakken)",
+          "hp_energy_entity_id": "Energiesensor airco (kWh)",
+          "hp_learning_enabled": "Airco-verbruik leren"
         },
         "data_description": {
           "heat_pump_enabled": "Neem de warmtepomp (airco) op in de prijsvergelijking en planning.",
@@ -376,7 +382,9 @@
           "boiler_entity_id": "Selecteer climate.pelletkachel. Laat leeg voor alleen advies; voor autonome regeling is de thermostaat nodig.",
           "pellet_status_entity_id": "Selecteer sensor.pelletkachel_status. Alleen de status OFF geeft na uitschakelen toestemming om de airco te starten. STAND-BY en FINAL CLEANING zijn niet voldoende.",
           "pellet_bag_price_eur": "Vul de actuele prijs per zak in. Zakgewicht, energie-inhoud en rendement staan onder Configureren → Geavanceerd → Apparaatprofiel. Een attribuut fuel_price_eur op de statussensor (prijs per zak, 1–100 EUR) gaat boven deze waarde.",
-          "pellet_bags_low_threshold": "Toon een melding als de geschatte voorraad tot dit aantal zakken daalt. Vul je voorraad in bij de entiteit Pellet bags in stock na het kopen of tellen; de integratie trekt het geschatte verbruik eraf. 0 schakelt de melding uit."
+          "pellet_bags_low_threshold": "Toon een melding als de geschatte voorraad tot dit aantal zakken daalt. Vul je voorraad in bij de entiteit Pellet bags in stock na het kopen of tellen; de integratie trekt het geschatte verbruik eraf. 0 schakelt de melding uit.",
+          "hp_energy_entity_id": "Optioneel. Een sensor met het energieverbruik van de airco in kWh, zoals sensor.huiskamer_air_conditioning_energy_today (dagtellers die om middernacht naar 0 gaan werken ook). Het kostenoverzicht rekent dan met de gemeten kWh × de stroomprijs per uur in plaats van een schatting. Laat leeg om te schatten.",
+          "hp_learning_enabled": "Vergelijk het gemeten verbruik met het model in uren waarin alleen de airco verwarmt, en pas de planning langzaam aan. Het resultaat zie je in de entiteit Air conditioning usage correction; zet die op 100 % om opnieuw te beginnen."
         }
       },
       "schedule": {

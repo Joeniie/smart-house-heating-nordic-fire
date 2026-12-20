@@ -44,12 +44,40 @@ _LOGGER = logging.getLogger(__name__)
 LIVE_BAG_PRICE_RANGE = (1.0, 100.0)
 # Climate modes in which a source without hvac_action is assumed to be heating.
 HEAT_MODES = ("heat", "heat_cool", "auto")
+# Learned air-conditioning usage: measured / modelled electricity.
+HP_FACTOR_RANGE = (0.5, 2.0)
+# Weight of one learning hour; small so a single odd hour hardly matters.
+HP_LEARNING_WEIGHT = 0.1
+# A meter jump above this in one tick is treated as a glitch, not usage.
+MAX_ENERGY_STEP_KWH = 2.0
 
 
 def desired_temperature_entity(coordinator):
     """The optional manual comfort-target helper; empty means disabled."""
     options = getattr(coordinator, "options", None) or {}
     return options.get("desired_temperature_entity_id") or None
+
+
+def hp_energy_entity(coordinator):
+    """Return the air-conditioning energy meter, or None when not configured."""
+    if not getattr(getattr(coordinator, "settings", None), "heat_pump", None):
+        return None
+    return coordinator.options.get("hp_energy_entity_id") or None
+
+
+def planning_settings(coordinator):
+    """Settings with the learned air-conditioning usage applied to its COP.
+
+    A factor above 1 means the airco uses more electricity than modelled, so
+    its effective COP is lower: cop_correction / factor.
+    """
+    settings = coordinator.settings
+    factor = getattr(coordinator, "hp_usage_factor", 1.0) or 1.0
+    hp = settings.heat_pump
+    if hp is None or factor == 1.0:
+        return settings
+    correction = min(200.0, max(10.0, hp.cop_correction / factor))
+    return replace(settings, heat_pump=replace(hp, cop_correction=correction))
 
 
 def finite(value):
@@ -234,6 +262,16 @@ class HeatingCoordinator(DataUpdateCoordinator):
         self.pellet_stock = None  # Bags; None until the user enters a stock.
         self._stock_low_notified = False
         self._cost_last_at = None
+        # Measured air-conditioning energy and the learned usage factor.
+        self.learning_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.hp_learning")
+        self.hp_usage_factor = 1.0
+        self.hp_learning_samples = 0
+        self.hp_learning_updated_at = None
+        self._energy_last = None
+        self._learn_measured = 0.0
+        self._learn_expected = 0.0
+        self._learn_minutes = 0.0
+        self.cost_activity = None
         self._test_entities = set()
         self._test_task = None
 
@@ -256,6 +294,15 @@ class HeatingCoordinator(DataUpdateCoordinator):
             bags = finite(stock.get("bags"))
             self.pellet_stock = max(0.0, bags) if bags is not None else None
             self._stock_low_notified = stock.get("low_notified") is True
+        learning = await self.learning_store.async_load()
+        if isinstance(learning, dict):
+            factor = finite(learning.get("factor"))
+            low, high = HP_FACTOR_RANGE
+            if factor is not None and low <= factor <= high:
+                self.hp_usage_factor = factor
+            samples = learning.get("samples")
+            self.hp_learning_samples = samples if isinstance(samples, int) else 0
+            self.hp_learning_updated_at = learning.get("updated_at")
         if isinstance(history, list):
             self.history = [item for item in history if isinstance(item, dict)][-3:]
         self.controller = SafeController(
@@ -494,7 +541,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
             pellet_cost = pellet_fuel.cost_per_useful_kwh
             self._pellet_bag_price = pellet_fuel.price_per_bag_eur
         self.plan = build_plan(
-            self.settings,
+            planning_settings(self),
             self.forecast,
             now,
             inside,
@@ -590,6 +637,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
         """
         previous = self._cost_last_at
         self._cost_last_at = now
+        measured = self._energy_delta()
         if previous is None:
             return
         seconds = (now - previous).total_seconds()
@@ -629,17 +677,23 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 activity[source.kind] = f"mode {state.state} (no hvac_action)"
             else:
                 activity[source.kind] = f"mode {state.state}, action {action}"
-        self.cost_activity = activity
         active = {kind: True for kind, on in active.items() if on}
-        if not active:
-            return
+        fraction = seconds / 3600
+        if measured is not None:
+            activity["hp_meter_kwh"] = round(measured, 4)
+            await self._learn_hp_usage(slot, measured, active, fraction, now)
+        self.cost_activity = activity
 
-        rates = {}
-        if active.get("hp") and slot.hp_hourly_cost is not None:
-            rates["hp"] = max(0.0, float(slot.hp_hourly_cost))
+        amounts = {}
+        if measured is not None:
+            # A meter replaces the estimate: real kWh times this hour's price.
+            if measured > 0 and slot.electricity_price is not None:
+                amounts["hp"] = measured * max(0.0, float(slot.electricity_price))
+        elif active.get("hp") and slot.hp_hourly_cost is not None:
+            amounts["hp"] = max(0.0, float(slot.hp_hourly_cost)) * fraction
         if active.get("gas") and slot.gas_hourly_cost is not None:
-            rates["gas"] = max(0.0, float(slot.gas_hourly_cost))
-        if not rates:
+            amounts["gas"] = max(0.0, float(slot.gas_hourly_cost)) * fraction
+        if not amounts:
             return
 
         day = now.astimezone(ZoneInfo(self.settings.timezone)).date().isoformat()
@@ -652,9 +706,10 @@ class HeatingCoordinator(DataUpdateCoordinator):
                 "basis": "estimated_observed_activity",
             }
             self.cost_history.append(record)
-        fraction = seconds / 3600
-        for source, hourly in rates.items():
-            amount = hourly * fraction
+        if measured is not None and measured > 0:
+            record["hp_kwh"] = round(float(record.get("hp_kwh", 0)) + measured, 4)
+            record["basis"] = "measured_hp_estimated_pellet"
+        for source, amount in amounts.items():
             record["sources"][source] = round(float(record["sources"].get(source, 0)) + amount, 5)
             record["total_eur"] = round(float(record.get("total_eur", 0)) + amount, 5)
             bag_price = getattr(self, "_pellet_bag_price", None)
@@ -670,6 +725,83 @@ class HeatingCoordinator(DataUpdateCoordinator):
             await self.cost_store.async_save(self.cost_history)
         except OSError:
             _LOGGER.warning("Could not save estimated daily heating costs")
+
+    def _energy_delta(self):
+        """Return kWh used by the air conditioner since the last tick.
+
+        None means no usable meter (not configured, unavailable or the first
+        reading); estimates are used then. A daily meter that returns to zero
+        at midnight counts its new value as usage.
+        """
+        entity_id = hp_energy_entity(self)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        value = finite(state.state) if state is not None else None
+        if value is not None:
+            unit = state.attributes.get("unit_of_measurement")
+            value = value / 1000 if unit == "Wh" else value * 1000 if unit == "MWh" else value
+        previous, self._energy_last = getattr(self, "_energy_last", None), value
+        if value is None or previous is None or value < 0:
+            return None
+        delta = value - previous if value >= previous else value
+        return delta if delta <= MAX_ENERGY_STEP_KWH else None
+
+    async def _learn_hp_usage(self, slot, measured, active, fraction, now):
+        """Compare metered and modelled electricity while only the airco heats.
+
+        Hours in which the pellet stove also burns are skipped: the heat is
+        then shared and the airco's part cannot be known.
+        """
+        hp = self.settings.heat_pump
+        state = self.hass.states.get(hp.climate_entity_id) if hp and hp.climate_entity_id else None
+        if (
+            not self.options.get("hp_learning_enabled", True)
+            or state is None
+            or state.state not in HEAT_MODES
+            or active.get("gas")
+            or not slot.cop
+        ):
+            return
+        expected = min(hp.capacity_kw, slot.heat_demand_kw) / slot.cop * fraction
+        self._learn_measured += measured
+        self._learn_expected += expected
+        self._learn_minutes += fraction * 60
+        if self._learn_minutes < 60:
+            return
+        measured_kwh, expected_kwh = self._learn_measured, self._learn_expected
+        self._learn_measured = self._learn_expected = self._learn_minutes = 0.0
+        if expected_kwh < 0.05:
+            return
+        ratio = min(4.0, max(0.25, measured_kwh / expected_kwh))
+        low, high = HP_FACTOR_RANGE
+        factor = self.hp_usage_factor * ratio**HP_LEARNING_WEIGHT
+        self.hp_usage_factor = round(min(high, max(low, factor)), 4)
+        self.hp_learning_samples += 1
+        self.hp_learning_updated_at = now.isoformat()
+        await self._async_save_learning()
+
+    async def async_set_hp_usage_factor(self, percent):
+        """Set the correction by hand, e.g. back to 100 % to restart learning."""
+        value = finite(percent)
+        low, high = HP_FACTOR_RANGE
+        if value is None or not low * 100 <= value <= high * 100:
+            raise HomeAssistantError("Enter a correction between 50 and 200 %.")
+        self.hp_usage_factor = round(value / 100, 4)
+        self.hp_learning_samples = 0
+        self._learn_measured = self._learn_expected = self._learn_minutes = 0.0
+        await self._async_save_learning()
+        await self.async_tick()
+
+    async def _async_save_learning(self):
+        try:
+            await self.learning_store.async_save(
+                {
+                    "factor": self.hp_usage_factor,
+                    "samples": self.hp_learning_samples,
+                    "updated_at": self.hp_learning_updated_at,
+                }
+            )
+        except OSError:
+            _LOGGER.warning("Could not save the learned air conditioning usage")
 
     def pellet_days_left(self, now=None):
         """Estimate days of stock left from the last 7 days of bag usage."""

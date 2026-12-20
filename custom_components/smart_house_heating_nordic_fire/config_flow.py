@@ -100,6 +100,13 @@ def validate_config(data: dict[str, Any]) -> dict[str, Any]:
             or not low <= value <= high
         ):
             raise ValueError(f"{key} must be between {low} and {high}")
+    meter = normalized.get("hp_energy_entity_id")
+    if meter is None:
+        normalized["hp_energy_entity_id"] = meter = ""
+    if meter and (not isinstance(meter, str) or not re.fullmatch(r"sensor\.[a-z0-9_]+", meter)):
+        raise ValueError("Select an energy sensor (kWh) for the air conditioner")
+    if not isinstance(normalized.get("hp_learning_enabled"), bool):
+        raise ValueError("hp_learning_enabled must be true or false")
     desired = normalized["desired_temperature_entity_id"]
     if desired is None:
         normalized["desired_temperature_entity_id"] = desired = ""
@@ -257,6 +264,8 @@ def schema(section: str, values: dict[str, Any]) -> vol.Schema:
         add("heat_pump_name", str)
         add("heat_pump_model", str, True)
         add("heat_pump_entity_id", entity("climate"), True)
+        add("hp_energy_entity_id", entity("sensor"), True)
+        add("hp_learning_enabled", bool)
         add("heat_pump_capacity_kw", number(0.1, 50, 0.1))
         add("cop_correction", number(20, 200, 1))
         add("boiler_enabled", bool)
@@ -289,6 +298,8 @@ BASIC_FIELDS = {
     "sources": (
         "heat_pump_enabled",
         "heat_pump_entity_id",
+        "hp_energy_entity_id",
+        "hp_learning_enabled",
         "boiler_enabled",
         "boiler_entity_id",
         "pellet_status_entity_id",
@@ -991,6 +1002,8 @@ class SmartHouseHeatingFlow(ScheduleFlowMixin, config_entries.ConfigFlow, domain
             user_input = flat_input(user_input)
             if section == "room":
                 user_input.setdefault("desired_temperature_entity_id", "")
+            if section == "sources":
+                user_input.setdefault("hp_energy_entity_id", "")
             self._data.update(user_input)
             if section == "sources":
                 self._data = reuse_device_details(self.hass, self._data)
@@ -1112,6 +1125,9 @@ class SmartHouseHeatingOptionsFlow(ScheduleFlowMixin, config_entries.OptionsFlow
             if section == "room":
                 # An omitted helper means "no manual target", not the default.
                 user_input.setdefault("desired_temperature_entity_id", "")
+            if section == "sources":
+                # A cleared meter means "estimate", not the default sensor.
+                user_input.setdefault("hp_energy_entity_id", "")
             try:
                 candidate = {**values, **user_input}
                 if section == "custom_prices":

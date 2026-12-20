@@ -5,12 +5,18 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
+from .coordinator import hp_energy_entity
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = entry.runtime_data
+    entities = []
     if coordinator.options.get("pellet_status_entity_id"):
-        async_add_entities([PelletStockNumber(coordinator)])
+        entities.append(PelletStockNumber(coordinator))
+    if hp_energy_entity(coordinator):
+        entities.append(HpUsageCorrectionNumber(coordinator))
+    if entities:
+        async_add_entities(entities)
 
 
 class PelletStockNumber(CoordinatorEntity, NumberEntity):
@@ -47,3 +53,40 @@ class PelletStockNumber(CoordinatorEntity, NumberEntity):
 
     async def async_set_native_value(self, value):
         await self.coordinator.async_set_pellet_stock(value)
+
+
+class HpUsageCorrectionNumber(CoordinatorEntity, NumberEntity):
+    """Learned airco electricity use as a percentage of the model; 100 = as modelled."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Air conditioning usage correction"
+    _attr_icon = "mdi:school"
+    _attr_native_min_value = 50
+    _attr_native_max_value = 200
+    _attr_native_step = 1
+    _attr_native_unit_of_measurement = "%"
+    _attr_mode = NumberMode.BOX
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry.entry_id}_hp_usage_correction"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, coordinator.entry.entry_id)}, name=coordinator.options["name"]
+        )
+
+    @property
+    def native_value(self):
+        return round(self.coordinator.hp_usage_factor * 100, 1)
+
+    @property
+    def extra_state_attributes(self):
+        return {
+            "learning_enabled": self.coordinator.options.get("hp_learning_enabled", True),
+            "learned_hours": self.coordinator.hp_learning_samples,
+            "last_learned": self.coordinator.hp_learning_updated_at,
+            "energy_sensor": hp_energy_entity(self.coordinator),
+            "basis": "metered / modelled airco electricity in hours without the pellet stove",
+        }
+
+    async def async_set_native_value(self, value):
+        await self.coordinator.async_set_hp_usage_factor(value)

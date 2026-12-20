@@ -1,7 +1,7 @@
 """Integration constants."""
 
 DOMAIN = "smart_house_heating_nordic_fire"
-VERSION = "0.5.0-beta.3"
+VERSION = "0.5.0-beta.4"
 PLATFORMS = ["sensor", "switch", "number"]
 DEFAULTS = {
     "price_format": "custom",  # Preserve existing explicit mappings until users opt into detection.
@@ -36,4 +36,8 @@ DEFAULTS = {
     "pellet_off_wait_alert_minutes": 45,
     # Notify when the estimated pellet stock drops to this many bags.
     "pellet_bags_low_threshold": 3,
+    # Optional kWh meter of the air conditioner; an empty string disables it.
+    "hp_energy_entity_id": "sensor.huiskamer_air_conditioning_energy_today",
+    # Learn the airco's real electricity use from that meter.
+    "hp_learning_enabled": True,
 }

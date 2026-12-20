@@ -452,6 +452,14 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
             }
             if pellet_mode
             else None,
+            "hp_learning": {
+                "energy_entity_id": options.get("hp_energy_entity_id") or None,
+                "enabled": options.get("hp_learning_enabled", True),
+                "factor": getattr(coordinator, "hp_usage_factor", 1.0),
+                "learned_hours": getattr(coordinator, "hp_learning_samples", 0),
+            }
+            if settings.heat_pump and options.get("hp_energy_entity_id")
+            else None,
             "current_inputs": {
                 "inside_temperature": inside,
                 "inside_origin": inside_origin,

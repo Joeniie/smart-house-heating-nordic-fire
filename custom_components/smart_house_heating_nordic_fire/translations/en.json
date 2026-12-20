@@ -53,7 +53,9 @@
           "boiler_entity_id": "Pellet-stove thermostat",
           "pellet_status_entity_id": "Pellet-stove status sensor",
           "pellet_bag_price_eur": "Pellet bag price (€)",
-          "pellet_bags_low_threshold": "Low pellet stock alert (bags)"
+          "pellet_bags_low_threshold": "Low pellet stock alert (bags)",
+          "hp_energy_entity_id": "Air conditioning energy sensor (kWh)",
+          "hp_learning_enabled": "Learn air conditioning usage"
         },
         "data_description": {
           "heat_pump_enabled": "Include Heat pump (Airco) in the price comparison and plan.",
@@ -62,7 +64,9 @@
           "boiler_entity_id": "Select climate.pelletkachel. Leave empty for advice only; autonomous control requires the thermostat.",
           "pellet_status_entity_id": "Select sensor.pelletkachel_status. Only OFF releases the air conditioner after shutdown. STAND-BY and FINAL CLEANING are not sufficient.",
           "pellet_bag_price_eur": "Enter your current price per bag. Bag weight, energy content and stove efficiency are under Configure → Advanced → Device profile. A fuel_price_eur attribute on the status sensor (price per bag, 1–100 EUR) overrides this value.",
-          "pellet_bags_low_threshold": "Show a notification when the estimated stock drops to this many bags. Enter your stock in the Pellet bags in stock entity after buying or counting bags; the integration subtracts the estimated use. 0 disables the alert."
+          "pellet_bags_low_threshold": "Show a notification when the estimated stock drops to this many bags. Enter your stock in the Pellet bags in stock entity after buying or counting bags; the integration subtracts the estimated use. 0 disables the alert.",
+          "hp_energy_entity_id": "Optional. A sensor with the energy used by the air conditioner in kWh, such as sensor.huiskamer_air_conditioning_energy_today (daily meters that reset at midnight work). The cost overview then uses the measured kWh times the hourly electricity price instead of an estimate. Leave empty to estimate.",
+          "hp_learning_enabled": "Compare the measured usage with the model in hours when only the air conditioner heats, and slowly adjust the planning. The result is shown in the entity Air conditioning usage correction; set it to 100 % to start over."
         }
       },
       "schedule": {
@@ -367,7 +371,9 @@
           "boiler_entity_id": "Pellet-stove thermostat",
           "pellet_status_entity_id": "Pellet-stove status sensor",
           "pellet_bag_price_eur": "Pellet bag price (€)",
-          "pellet_bags_low_threshold": "Low pellet stock alert (bags)"
+          "pellet_bags_low_threshold": "Low pellet stock alert (bags)",
+          "hp_energy_entity_id": "Air conditioning energy sensor (kWh)",
+          "hp_learning_enabled": "Learn air conditioning usage"
         },
         "data_description": {
           "heat_pump_enabled": "Include Heat pump (Airco) in the price comparison and plan.",
@@ -376,7 +382,9 @@
           "boiler_entity_id": "Select climate.pelletkachel. Leave empty for advice only; autonomous control requires the thermostat.",
           "pellet_status_entity_id": "Select sensor.pelletkachel_status. Only OFF releases the air conditioner after shutdown. STAND-BY and FINAL CLEANING are not sufficient.",
           "pellet_bag_price_eur": "Enter your current price per bag. Bag weight, energy content and stove efficiency are under Configure → Advanced → Device profile. A fuel_price_eur attribute on the status sensor (price per bag, 1–100 EUR) overrides this value.",
-          "pellet_bags_low_threshold": "Show a notification when the estimated stock drops to this many bags. Enter your stock in the Pellet bags in stock entity after buying or counting bags; the integration subtracts the estimated use. 0 disables the alert."
+          "pellet_bags_low_threshold": "Show a notification when the estimated stock drops to this many bags. Enter your stock in the Pellet bags in stock entity after buying or counting bags; the integration subtracts the estimated use. 0 disables the alert.",
+          "hp_energy_entity_id": "Optional. A sensor with the energy used by the air conditioner in kWh, such as sensor.huiskamer_air_conditioning_energy_today (daily meters that reset at midnight work). The cost overview then uses the measured kWh times the hourly electricity price instead of an estimate. Leave empty to estimate.",
+          "hp_learning_enabled": "Compare the measured usage with the model in hours when only the air conditioner heats, and slowly adjust the planning. The result is shown in the entity Air conditioning usage correction; set it to 100 % to start over."
         }
       },
       "schedule": {
