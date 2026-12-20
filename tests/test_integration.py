@@ -44,6 +44,7 @@ async def environment(tmp_path):
             {
                 "temperature": target,
                 "hvac_modes": ["heat", "off"],
+                "hvac_action": "idle",
                 "min_temp": 5,
                 "target_temp_step": 0.5,
                 "max_temp": 35,

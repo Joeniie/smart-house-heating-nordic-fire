@@ -121,5 +121,6 @@ class HeatingSensor(CoordinatorEntity, SensorEntity):
                 "switch_guard": getattr(self.coordinator, "switch_guard", None),
                 "pellet_interlock": getattr(self.coordinator, "interlock_reason", None),
                 "pellet_waiting_since": getattr(self.coordinator, "_pellet_wait_since", None),
+                "cost_activity": getattr(self.coordinator, "cost_activity", None),
             }
         return None

@@ -42,6 +42,8 @@ from .readiness import control_readiness
 _LOGGER = logging.getLogger(__name__)
 # Bounds for a live per-bag price read from the status sensor's attribute.
 LIVE_BAG_PRICE_RANGE = (1.0, 100.0)
+# Climate modes in which a source without hvac_action is assumed to be heating.
+HEAT_MODES = ("heat", "heat_cool", "auto")
 
 
 def desired_temperature_entity(coordinator):
@@ -601,19 +603,34 @@ class HeatingCoordinator(DataUpdateCoordinator):
             return
 
         active = {}
+        activity = {}
         for source in self.settings.sources:
             entity_id = source.climate_entity_id
             state = self.hass.states.get(entity_id) if entity_id else None
             if state is None or state.state in ("off", "unknown", "unavailable"):
+                activity[source.kind] = state.state if state else "missing"
                 continue
             action = state.attributes.get("hvac_action")
             if action == "heating":
                 active[source.kind] = True
+                activity[source.kind] = "heating"
             elif source.kind == "gas" and self.options.get("pellet_status_entity_id"):
                 pellet_status = self.hass.states.get(self.options["pellet_status_entity_id"])
                 # Nordic Fire reports WORK while burning; see nordic_fire.py.
-                if pellet_status and classify_status(pellet_status.state).is_running:
-                    active[source.kind] = True
+                running = bool(pellet_status and classify_status(pellet_status.state).is_running)
+                active[source.kind] = running
+                activity[source.kind] = (
+                    f"status {pellet_status.state}" if pellet_status else "status missing"
+                )
+            elif action in (None, "", "unknown", "unavailable") and state.state in HEAT_MODES:
+                # Many air conditioners never report hvac_action; a heating
+                # mode is then the best available sign that they are heating.
+                active[source.kind] = True
+                activity[source.kind] = f"mode {state.state} (no hvac_action)"
+            else:
+                activity[source.kind] = f"mode {state.state}, action {action}"
+        self.cost_activity = activity
+        active = {kind: True for kind, on in active.items() if on}
         if not active:
             return
 

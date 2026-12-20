@@ -298,3 +298,54 @@ async def test_burned_bags_are_subtracted_from_the_stock():
         await HeatingCoordinator._record_daily_cost(item, now)
     # One minute at EUR 60/h = EUR 1 = 1/6 bag.
     assert item.pellet_stock == pytest.approx(4.0 - 1 / 6)
+
+
+@pytest.mark.parametrize(
+    ("airco_state", "expected_hp"),
+    [
+        (SimpleNamespace(state="heat", attributes={}), 0.005),
+        (SimpleNamespace(state="heat", attributes={"hvac_action": "heating"}), 0.005),
+        (SimpleNamespace(state="heat", attributes={"hvac_action": "idle"}), 0.0),
+        (SimpleNamespace(state="cool", attributes={}), 0.0),
+    ],
+)
+@pytest.mark.asyncio
+async def test_airco_counts_alongside_pellet_stove(airco_state, expected_hp):
+    now = datetime(2026, 12, 12, 12, 1, tzinfo=UTC)
+    item = object.__new__(HeatingCoordinator)
+    item._cost_last_at = now - timedelta(minutes=1)
+    item.plan = None
+    item.last_advice = SimpleNamespace(
+        slots=(
+            SimpleNamespace(
+                start=now - timedelta(minutes=30),
+                end=now + timedelta(minutes=30),
+                hp_hourly_cost=0.30,
+                gas_hourly_cost=0.60,
+            ),
+        )
+    )
+    item.settings = SimpleNamespace(
+        timezone="Europe/Amsterdam",
+        sources=(
+            SimpleNamespace(kind="hp", climate_entity_id="climate.airco"),
+            SimpleNamespace(kind="gas", climate_entity_id=PELLET),
+        ),
+    )
+    item.options = {"pellet_status_entity_id": "sensor.pelletkachel_status"}
+    item._pellet_bag_price = 6.0
+    states = {
+        "climate.airco": airco_state,
+        PELLET: SimpleNamespace(state="heat", attributes={}),
+        "sensor.pelletkachel_status": SimpleNamespace(state="WORK", attributes={}),
+    }
+    item.hass = SimpleNamespace(states=SimpleNamespace(get=states.get))
+    item.cost_history = []
+    item.cost_store = SimpleNamespace(async_save=AsyncMock())
+
+    await HeatingCoordinator._record_daily_cost(item, now)
+
+    record = item.cost_history[0]
+    assert record["sources"]["hp"] == pytest.approx(expected_hp)
+    assert record["sources"]["gas"] == pytest.approx(0.01)
+    assert set(item.cost_activity) == {"hp", "gas"}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0-beta.3
+
+### Fixed
+- Air conditioning costs were missing while the pellet stove was running when the air conditioner does not report `hvac_action`, as many do. A source without `hvac_action` in a heating mode (heat, heat_cool or auto) now counts as heating. A source that reports `idle` still does not count.
+- The pellet bags tile shows two decimals below 10 bags, so small amounts no longer show as 0.
+
+### Added
+- The *Control status* sensor has a `cost_activity` attribute that shows, per source, why it is or is not counted in the cost overview.
+
 ## 0.5.0-beta.2
 
 ### Added
