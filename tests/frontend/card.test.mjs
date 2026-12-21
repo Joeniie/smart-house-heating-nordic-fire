@@ -92,3 +92,24 @@ test("cost bars are stacked per source in their own colours", () => {
   // Older records without a split still show their total.
   assert.deepEqual(card.costSegments({ total_eur: 0.36 }, 0.36), [{ kind: "hp", pct: 100 }]);
 });
+
+test("learning summary explains the factor and whether it is reliable", () => {
+  const early = card.learningSummary({ factor: 0.56, enabled: true, learned_hours: 6, hours_needed: 24 }, true);
+  assert.equal(early.value, 56);
+  assert.match(early.meaning, /44% minder stroom/);
+  assert.match(early.status, /Nog aan het leren \(6 van 24 uur\)/);
+  assert.equal(early.learning, true);
+  const done = card.learningSummary({ factor: 1.2, enabled: true, learned_hours: 30 }, false);
+  assert.match(done.meaning, /20% more/);
+  assert.match(done.status, /Reliable/);
+  assert.match(card.learningSummary({ factor: 1.02, enabled: false, learned_hours: 3 }, true).status, /Leren staat uit/);
+  assert.match(card.learningSummary({ factor: 1, enabled: true, learned_hours: 0 }, true).meaning, /Nog geen uren/);
+  assert.equal(card.learningSummary(null, true), null);
+});
+
+test("day bags fall back to pellet cost divided by the bag price", () => {
+  assert.equal(card.dayBags({ pellet_bags: 0.5, sources: { gas: 9 } }, 6), 0.5);
+  assert.equal(card.dayBags({ sources: { gas: 1.3 } }, 6.5), 0.2);
+  assert.equal(card.dayBags({ sources: { gas: 1.3 } }, null), 0);
+  assert.equal(card.dayBags(undefined, 6.5), 0);
+});

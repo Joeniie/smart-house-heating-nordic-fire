@@ -54,7 +54,7 @@ The entity *Pellet bags in stock* holds your stock of bags. Set it after buying 
 Under **Heating sources** you can select an energy sensor for the air conditioner (kWh). The default is `sensor.huiskamer_air_conditioning_energy_today`, and daily meters that reset at midnight work. Leave the field empty to use estimates.
 
 - **Costs:** the air conditioner's cost in the overview becomes the measured kWh times the electricity price of that hour, instead of an estimate. The pellet stove stays an estimate.
-- **Learning:** in hours when only the air conditioner heats, the integration compares the measured electricity use with the model. It then nudges a correction factor by 10 % of the difference per hour, within 50–200 %. The planner uses that factor as a lower or higher COP. Hours in which the pellet stove burns are skipped, because the heat is then shared.
+- **Learning:** in hours when only the air conditioner heats, the integration compares the measured electricity use with the model. It then nudges a correction factor by 10 % of the difference per hour, within 50–200 %. The planner uses that factor as a lower or higher COP. Hours in which the pellet stove burns are skipped, because the heat is then shared. Hours in which the air conditioner used less than 0.15 kW on average are skipped too: it mostly stood still because the room was already warm, which says nothing about its efficiency. The dashboard marks the factor as reliable after 24 learned hours.
 - The entity **Air conditioning usage correction** shows the factor. Set it to 100 % to start over. Learning can be switched off under **Heating sources**.
 - The factor corrects the whole model of the air conditioner. It does not tell apart whether the heat demand or the COP was wrong.
 

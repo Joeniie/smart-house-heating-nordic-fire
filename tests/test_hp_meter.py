@@ -179,3 +179,45 @@ def test_energy_sensor_option_accepts_empty_or_a_sensor(value):
 def test_energy_sensor_option_rejects_other_domains():
     with pytest.raises(ValueError):
         validate_config({**BASE, "hp_energy_entity_id": "climate.airco"})
+
+
+@pytest.mark.asyncio
+async def test_hours_in_which_the_airco_mostly_stood_still_are_not_learned():
+    item = metered()
+    # 0.1 kWh in an hour (100 W on average): idle in heat mode, not a real run.
+    await run(item, [round(i / 600, 6) for i in range(62)])
+    assert item.hp_learning_samples == 0
+    assert item.hp_usage_factor == 1.0
+
+
+@pytest.mark.asyncio
+async def test_learning_from_the_old_method_is_discarded():
+    item = metered()
+    item.store = item.history_store = item.cost_store = SimpleNamespace(
+        async_load=AsyncMock(return_value=None)
+    )
+    item.stock_store = SimpleNamespace(async_load=AsyncMock(return_value=None))
+    item.learning_store = SimpleNamespace(
+        async_load=AsyncMock(return_value={"factor": 0.56, "samples": 6})
+    )
+    item.history = []
+    item.options = {**item.options, "min_dwell_seconds": 900}
+    item.adapter = SimpleNamespace()
+    item.async_refresh = AsyncMock()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            "custom_components.smart_house_heating_nordic_fire.coordinator.SafeController",
+            lambda *args, **kwargs: SimpleNamespace(async_recover=AsyncMock()),
+        )
+        await HeatingCoordinator.async_initialize(item)
+    assert item.hp_usage_factor == 1.0 and item.hp_learning_samples == 0
+    item.learning_store.async_load = AsyncMock(
+        return_value={"method": 2, "factor": 0.8, "samples": 30}
+    )
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            "custom_components.smart_house_heating_nordic_fire.coordinator.SafeController",
+            lambda *args, **kwargs: SimpleNamespace(async_recover=AsyncMock()),
+        )
+        await HeatingCoordinator.async_initialize(item)
+    assert item.hp_usage_factor == 0.8 and item.hp_learning_samples == 30

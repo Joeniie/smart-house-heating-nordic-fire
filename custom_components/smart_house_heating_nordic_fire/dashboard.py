@@ -446,6 +446,8 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
             "pellet_stock": {
                 "bags": getattr(coordinator, "pellet_stock", None),
                 "low_threshold": options.get("pellet_bags_low_threshold", 3),
+                "bag_price_eur": getattr(coordinator, "_pellet_bag_price", None)
+                or options.get("pellet_bag_price_eur"),
                 "days_left": coordinator.pellet_days_left(now)
                 if hasattr(coordinator, "pellet_days_left")
                 else None,
@@ -457,6 +459,7 @@ def build_dashboard_attributes(coordinator, *, now: datetime | None = None) -> d
                 "enabled": options.get("hp_learning_enabled", True),
                 "factor": getattr(coordinator, "hp_usage_factor", 1.0),
                 "learned_hours": getattr(coordinator, "hp_learning_samples", 0),
+                "hours_needed": 24,
             }
             if settings.heat_pump and options.get("hp_energy_entity_id")
             else None,

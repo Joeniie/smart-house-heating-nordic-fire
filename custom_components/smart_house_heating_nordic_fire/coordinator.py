@@ -48,6 +48,10 @@ HEAT_MODES = ("heat", "heat_cool", "auto")
 HP_FACTOR_RANGE = (0.5, 2.0)
 # Weight of one learning hour; small so a single odd hour hardly matters.
 HP_LEARNING_WEIGHT = 0.1
+# Only hours in which the airco really ran teach the model (average kW).
+HP_LEARNING_MIN_KW = 0.15
+# Stored learning from an older method is discarded and learning restarts.
+HP_LEARNING_METHOD = 2
 # A meter jump above this in one tick is treated as a glitch, not usage.
 MAX_ENERGY_STEP_KWH = 2.0
 
@@ -295,7 +299,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
             self.pellet_stock = max(0.0, bags) if bags is not None else None
             self._stock_low_notified = stock.get("low_notified") is True
         learning = await self.learning_store.async_load()
-        if isinstance(learning, dict):
+        if isinstance(learning, dict) and learning.get("method") == HP_LEARNING_METHOD:
             factor = finite(learning.get("factor"))
             low, high = HP_FACTOR_RANGE
             if factor is not None and low <= factor <= high:
@@ -768,8 +772,11 @@ class HeatingCoordinator(DataUpdateCoordinator):
         if self._learn_minutes < 60:
             return
         measured_kwh, expected_kwh = self._learn_measured, self._learn_expected
+        hours = self._learn_minutes / 60
         self._learn_measured = self._learn_expected = self._learn_minutes = 0.0
-        if expected_kwh < 0.05:
+        # Hours in which the airco mostly stood still (room already warm, for
+        # example after the pellet stove) say nothing about its efficiency.
+        if expected_kwh < 0.05 or measured_kwh / hours < HP_LEARNING_MIN_KW:
             return
         ratio = min(4.0, max(0.25, measured_kwh / expected_kwh))
         low, high = HP_FACTOR_RANGE
@@ -795,6 +802,7 @@ class HeatingCoordinator(DataUpdateCoordinator):
         try:
             await self.learning_store.async_save(
                 {
+                    "method": HP_LEARNING_METHOD,
                     "factor": self.hp_usage_factor,
                     "samples": self.hp_learning_samples,
                     "updated_at": self.hp_learning_updated_at,

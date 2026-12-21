@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0-beta.5
+
+### Fixed
+- Learning only uses hours in which the air conditioner really ran (more than 0.15 kW on average). Before, hours in which it stood still in heat mode, for example after the pellet stove had warmed the room, made it look far more efficient than it is. Learning from beta.4 is discarded once and starts again at 100 %.
+- "Pellet bags · 30 days" also counts days from before bag tracking, using pellet cost divided by the bag price.
+
+### Changed
+- The "airco use vs expectation" tile explains the factor in plain words: more or less electricity than expected and what the planner does with it. It shows "still learning (x of 24 hours)" until it is reliable.
+
 ## 0.5.0-beta.4
 
 ### Added
